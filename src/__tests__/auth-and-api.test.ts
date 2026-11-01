@@ -14,7 +14,7 @@ import {
   updatePromptTitle
 } from "~src/prompts-api"
 import { deleteUser, updateEmail, updatePassword } from "~src/user-api"
-import { apiRequest } from "~src/utils/api-request"
+import { apiRequest, DEFAULT_API_BASE_URL } from "~src/utils/api-request"
 import {
   clearAccessToken,
   clearRefreshToken,
@@ -359,7 +359,7 @@ describe("PromptsApi & UserApi", () => {
       })
     ).toEqual({ message: "Icon updated" })
     expect(fetchMock).toHaveBeenLastCalledWith(
-      "http://localhost:4300/api/prompts/change/icon",
+      `${DEFAULT_API_BASE_URL}/prompts/change/icon`,
       expect.objectContaining({
         method: "PATCH",
         body: JSON.stringify({
