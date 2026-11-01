@@ -10,6 +10,7 @@ import OnboardingModal from "~src/components/OnboardingModal/OnboardingModal"
 import SearchField from "~src/components/SearchField/SearchField"
 import SettingsPage from "~src/components/SettingsPage/SettingsPage"
 import { createDefaultQueryClient } from "~src/contents/gemini-query-client"
+import { PROMPTS_QUERY_KEY } from "~src/hooks/usePromptSync"
 import { syncPrompts } from "~src/services/sync.service"
 import {
   ACCESS_TOKEN_STORAGE_KEY,
@@ -23,9 +24,7 @@ import {
   setRefreshToken,
   subscribeAuthChange
 } from "~src/utils/auth"
-import {
-  checkOnboardingCompleted
-} from "~src/utils/onboarding"
+import { checkOnboardingCompleted } from "~src/utils/onboarding"
 import {
   getTheme,
   subscribeThemeChange,
@@ -231,6 +230,11 @@ export default function Popup() {
             onOpenAuth={() => {
               setShowAuthForm(true)
               setIsSettingsOpen(false)
+            }}
+            onPromptsChanged={() => {
+              void queryClient.invalidateQueries({
+                queryKey: PROMPTS_QUERY_KEY
+              })
             }}
           />
         ) : showAuthForm ? (
