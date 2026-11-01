@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import React from "react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import SettingsPage from "~src/components/SettingsPage/SettingsPage"
 import {
@@ -132,7 +132,6 @@ describe("Import and Export Service", () => {
         createObjectURL: undefined,
         revokeObjectURL: vi.fn()
       }
-      // @ts-expect-error mock fallback
       global.URL = window.URL
 
       let createdHref = ""

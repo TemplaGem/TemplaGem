@@ -84,7 +84,7 @@ export function downloadPromptsFile(
   const filename = customFilename || `templagem-prompts-${dateStr}.json`
 
   if (typeof window !== "undefined" && typeof document !== "undefined") {
-    let url = ""
+    let url: string
     const urlApi =
       typeof window !== "undefined" && window.URL
         ? window.URL
@@ -136,7 +136,7 @@ export function parsePromptsFromJson(jsonString: string): ParsedPromptsResult {
     throw new Error("Invalid JSON file format.")
   }
 
-  let rawList: unknown[] = []
+  let rawList: unknown[]
   if (Array.isArray(rawData)) {
     rawList = rawData
   } else if (

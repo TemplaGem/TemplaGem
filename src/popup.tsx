@@ -42,7 +42,7 @@ export default function Popup() {
     const refresh = getRefreshToken()
     return Boolean(access || refresh)
   })
-  const [isGuestMode, setIsGuestMode] = useState<boolean>(true)
+  const [, setIsGuestMode] = useState<boolean>(true)
   const [showAuthForm, setShowAuthForm] = useState<boolean>(false)
   const [theme, setThemeState] = useState<ThemeMode>(() => getTheme())
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
@@ -188,6 +188,7 @@ export default function Popup() {
 
   const handleContinueOffline = () => {
     setIsGuestMode(true)
+    setShowAuthForm(false)
     if (typeof window !== "undefined" && window.localStorage) {
       window.localStorage.setItem(GUEST_MODE_STORAGE_KEY, "true")
     }
@@ -206,8 +207,6 @@ export default function Popup() {
       void chrome.storage.local.remove(GUEST_MODE_STORAGE_KEY)
     }
   }
-
-  const isUnlocked = isAuthenticated || isGuestMode
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -243,7 +242,7 @@ export default function Popup() {
               handleAuthSuccess()
               setShowAuthForm(false)
             }}
-            onContinueOffline={() => setShowAuthForm(false)}
+            onContinueOffline={handleContinueOffline}
           />
         ) : (
           <>
