@@ -3,6 +3,7 @@ import { LuEye, LuEyeOff } from "react-icons/lu"
 import * as z from "zod"
 
 import Btn from "~src/components/ui/Btn/Btn"
+import { IS_REGISTRATION_ENABLED } from "~src/utils/api-request"
 import { login, register } from "~src/utils/auth"
 import BackendBadge from "../BackendBadge/BackendBadge"
 
@@ -14,14 +15,18 @@ interface AuthFormProps {
   initialMode?: AuthMode
   onAuthSuccess: () => void
   onContinueOffline?: () => void
+  enableRegistration?: boolean
 }
 
 export default function AuthForm({
-  initialMode = "register",
+  initialMode,
   onAuthSuccess,
-  onContinueOffline
+  onContinueOffline,
+  enableRegistration = IS_REGISTRATION_ENABLED
 }: AuthFormProps) {
-  const [mode, setMode] = useState<AuthMode>(initialMode)
+  const [mode, setMode] = useState<AuthMode>(
+    enableRegistration ? (initialMode ?? "register") : "login"
+  )
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
@@ -91,20 +96,22 @@ export default function AuthForm({
 
   return (
     <section className={css.authContainer}>
-      <div className={css.tabs}>
-        <button
-          type="button"
-          className={`${css.tabBtn} ${mode === "login" ? css.tabBtnActive : ""}`}
-          onClick={() => handleModeChange("login")}>
-          Sign In
-        </button>
-        <button
-          type="button"
-          className={`${css.tabBtn} ${mode === "register" ? css.tabBtnActive : ""}`}
-          onClick={() => handleModeChange("register")}>
-          Sign Up
-        </button>
-      </div>
+      {enableRegistration && (
+        <div className={css.tabs}>
+          <button
+            type="button"
+            className={`${css.tabBtn} ${mode === "login" ? css.tabBtnActive : ""}`}
+            onClick={() => handleModeChange("login")}>
+            Sign In
+          </button>
+          <button
+            type="button"
+            className={`${css.tabBtn} ${mode === "register" ? css.tabBtnActive : ""}`}
+            onClick={() => handleModeChange("register")}>
+            Sign Up
+          </button>
+        </div>
+      )}
 
       <form
         className={css.form}

@@ -8,7 +8,10 @@ import {
 } from "./auth"
 
 export const DEFAULT_API_BASE_URL =
-  process.env.PLASMO_PUBLIC_API_URL || "http://localhost:4300/api"
+  process.env.PLASMO_PUBLIC_API_URL || "https://176.138.97.78:8443/api"
+
+export const IS_REGISTRATION_ENABLED =
+  process.env.PLASMO_PUBLIC_ENABLE_REGISTRATION === "true"
 
 export async function apiRequest<T>(
   url: string,

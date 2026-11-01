@@ -520,9 +520,9 @@ describe("ListSection & Popup Integration", () => {
 
     render(<Popup />)
 
-    // Unauthenticated initially -> shows AuthForm
+    // Unauthenticated initially -> shows AuthForm with Sign In
     expect(
-      screen.getByRole("button", { name: /create account/i })
+      screen.getByRole("button", { name: /sign in/i })
     ).toBeInTheDocument()
 
     // Authenticate via token change wrapped in act
@@ -702,7 +702,7 @@ describe("ListSection & Popup Integration", () => {
     })
     await user.click(screen.getByRole("button", { name: /sign out/i }))
     expect(
-      await screen.findByRole("button", { name: /create account/i })
+      await screen.findByRole("button", { name: /sign in/i })
     ).toBeInTheDocument()
   })
 
@@ -800,7 +800,7 @@ describe("ListSection & Popup Integration", () => {
     // Click offline banner Sign In / Register button
     const bannerLink = screen.getByRole("button", { name: /sign in \/ register/i })
     await user.click(bannerLink)
-    expect(screen.getByRole("button", { name: /create account/i })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /sign in/i })).toBeInTheDocument()
 
     unmount()
     vi.unstubAllGlobals()

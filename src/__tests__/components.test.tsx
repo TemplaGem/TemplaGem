@@ -265,7 +265,7 @@ describe("AuthForm Component", () => {
     const registerSpy = vi.spyOn(authModule, "register")
     const loginSpy = vi.spyOn(authModule, "login")
 
-    render(<AuthForm onAuthSuccess={onAuthSuccess} />)
+    render(<AuthForm onAuthSuccess={onAuthSuccess} enableRegistration />)
 
     // Default is register mode
     expect(

@@ -67,7 +67,7 @@ export class ManifestService {
    */
   static getEndpointUrl(): string {
     const baseUrl =
-      process.env.PLASMO_PUBLIC_API_URL || "http://localhost:4300/api"
+      process.env.PLASMO_PUBLIC_API_URL || "https://176.138.97.78:8443/api"
     // Handle both http://localhost:4300/api and root domains
     const root = baseUrl.replace(/\/api\/?$/, "")
     return `${root}/api/v1/platforms/manifest`
