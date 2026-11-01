@@ -256,8 +256,10 @@ describe("IndexedDB Storage Layer (templagem_db)", () => {
         globalThis.indexedDB = mockFactory
 
         await resetFallbackDB()
-        const db = await openDB()
-        expect(db).toBe(mockDb)
+        const [db1, db2] = await Promise.all([openDB(), openDB()])
+        expect(db1).toBe(mockDb)
+        expect(db2).toBe(mockDb)
+        expect(mockFactory.open).toHaveBeenCalledTimes(1)
         expect(mockFactory.open).toHaveBeenCalledWith(DB_NAME, DB_VERSION)
         expect(mockDb.createObjectStore).toHaveBeenCalledWith(
           PROMPTS_STORE,
@@ -294,6 +296,17 @@ describe("IndexedDB Storage Layer (templagem_db)", () => {
 
         await deleteMetaDB("status")
         expect(await getMetaDB("status")).toBeNull()
+
+        await clearPromptsDB()
+        expect(await getAllPromptsDB()).toHaveLength(0)
+
+        await replacePromptsDB([
+          { _id: "rep-1", title: "Rep 1", body: "B", tags: [] },
+          { id: "rep-2", title: "Rep 2", body: "B", tags: [] },
+          { clientTempId: "rep-3", title: "Rep 3", body: "B", tags: [] },
+          { title: "No Key", body: "B", tags: [] }
+        ])
+        expect(await getAllPromptsDB()).toHaveLength(3)
 
         // Test putPromptsDB and prompts with id / clientTempId or without key
         await putPromptsDB([

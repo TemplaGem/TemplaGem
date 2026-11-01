@@ -19,6 +19,7 @@ function getIDBFactory(): IDBFactory | undefined {
 }
 
 let dbInstance: IDBDatabase | null = null
+let dbOpenPromise: Promise<IDBDatabase | null> | null = null
 
 // Fallback in-memory map when IndexedDB is not available (e.g. node / tests)
 const fallbackPromptsMap = new Map<string, IPrompt>()
@@ -38,7 +39,11 @@ export async function openDB(): Promise<IDBDatabase | null> {
     return dbInstance
   }
 
-  return new Promise((resolve, reject) => {
+  if (dbOpenPromise) {
+    return dbOpenPromise
+  }
+
+  dbOpenPromise = new Promise<IDBDatabase | null>((resolve, reject) => {
     const request = factory.open(DB_NAME, DB_VERSION)
 
     request.onupgradeneeded = (event) => {
@@ -64,14 +69,19 @@ export async function openDB(): Promise<IDBDatabase | null> {
       dbInstance.onversionchange = () => {
         dbInstance?.close()
         dbInstance = null
+        dbOpenPromise = null
       }
+      dbOpenPromise = null
       resolve(dbInstance)
     }
 
     request.onerror = () => {
+      dbOpenPromise = null
       reject(request.error)
     }
   })
+
+  return dbOpenPromise
 }
 
 export async function getAllPromptsDB(): Promise<IPrompt[]> {
@@ -143,10 +153,10 @@ export async function putPromptDB(prompt: IPrompt): Promise<void> {
     try {
       const tx = db.transaction(PROMPTS_STORE, "readwrite")
       const store = tx.objectStore(PROMPTS_STORE)
-      const request = store.put(normalized)
+      store.put(normalized)
 
-      request.onsuccess = () => resolve()
-      request.onerror = () => reject(request.error)
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error)
     } catch (e) {
       reject(e)
     }
@@ -232,10 +242,10 @@ export async function deletePromptDB(id: string): Promise<void> {
     try {
       const tx = db.transaction(PROMPTS_STORE, "readwrite")
       const store = tx.objectStore(PROMPTS_STORE)
-      const request = store.delete(id)
+      store.delete(id)
 
-      request.onsuccess = () => resolve()
-      request.onerror = () => reject(request.error)
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error)
     } catch (e) {
       reject(e)
     }
@@ -253,10 +263,10 @@ export async function clearPromptsDB(): Promise<void> {
     try {
       const tx = db.transaction(PROMPTS_STORE, "readwrite")
       const store = tx.objectStore(PROMPTS_STORE)
-      const request = store.clear()
+      store.clear()
 
-      request.onsuccess = () => resolve()
-      request.onerror = () => reject(request.error)
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error)
     } catch (e) {
       reject(e)
     }
@@ -298,10 +308,10 @@ export async function setMetaDB<T>(key: string, value: T): Promise<void> {
     try {
       const tx = db.transaction(META_STORE, "readwrite")
       const store = tx.objectStore(META_STORE)
-      const request = store.put({ key, value })
+      store.put({ key, value })
 
-      request.onsuccess = () => resolve()
-      request.onerror = () => reject(request.error)
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error)
     } catch (e) {
       reject(e)
     }
@@ -319,10 +329,10 @@ export async function deleteMetaDB(key: string): Promise<void> {
     try {
       const tx = db.transaction(META_STORE, "readwrite")
       const store = tx.objectStore(META_STORE)
-      const request = store.delete(key)
+      store.delete(key)
 
-      request.onsuccess = () => resolve()
-      request.onerror = () => reject(request.error)
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error)
     } catch (e) {
       reject(e)
     }
@@ -332,6 +342,7 @@ export async function deleteMetaDB(key: string): Promise<void> {
 export async function resetFallbackDB(): Promise<void> {
   fallbackPromptsMap.clear()
   fallbackMetaMap.clear()
+  dbOpenPromise = null
   if (dbInstance) {
     dbInstance.close()
     dbInstance = null
