@@ -24,6 +24,7 @@ import {
   scheduleSync
 } from "~src/services/sync.service"
 import type { IPrompt } from "~src/types"
+import { GUEST_MODE_STORAGE_KEY } from "~src/utils/auth"
 import { resolvePromptIcon, setPromptIcon } from "~src/utils/prompt-icons"
 import { hasTemplateVariables } from "~src/utils/template"
 
@@ -63,6 +64,20 @@ function isNetworkError(err: unknown): boolean {
     msg.toLowerCase().includes("offline") ||
     (typeof navigator !== "undefined" && !navigator.onLine)
   )
+}
+
+function isLocalOrGuestFallback(
+  err: unknown,
+  prompt: IPrompt | null
+): boolean {
+  if (isNetworkError(err)) return true
+  const isGuest =
+    typeof window !== "undefined" &&
+    window.localStorage.getItem(GUEST_MODE_STORAGE_KEY) === "true"
+  if (isGuest || Boolean(prompt?.clientTempId)) {
+    return !(err instanceof z.ZodError)
+  }
+  return false
 }
 
 export default function PromptDetailsModal({
@@ -165,7 +180,7 @@ export default function PromptDetailsModal({
           await updatePromptBody({ promptId, body: trimmedBody })
         }
       } catch (networkErr) {
-        if (!isNetworkError(networkErr)) {
+        if (!isLocalOrGuestFallback(networkErr, currentPrompt)) {
           throw networkErr
         }
       }
@@ -207,7 +222,7 @@ export default function PromptDetailsModal({
       try {
         await deletePrompt({ promptId })
       } catch (networkErr) {
-        if (!isNetworkError(networkErr)) {
+        if (!isLocalOrGuestFallback(networkErr, currentPrompt)) {
           throw networkErr
         }
       }
@@ -239,8 +254,18 @@ export default function PromptDetailsModal({
       if (!id) {
         throw new Error("Prompt ID is missing")
       }
-      await updatePromptIcon({ promptId: id, icon: newIcon })
-      await enqueueUpdatePrompt({ promptId: id, icon: newIcon }).catch(() => null)
+      try {
+        await updatePromptIcon({ promptId: id, icon: newIcon })
+      } catch (networkErr) {
+        if (!isLocalOrGuestFallback(networkErr, currentPrompt)) {
+          throw networkErr
+        }
+      }
+      await enqueueUpdatePrompt({
+        promptId: id,
+        clientTempId: currentPrompt.clientTempId,
+        icon: newIcon
+      }).catch(() => null)
       scheduleSync(1500)
       await setPromptIcon(id, newIcon)
       if (currentPrompt.title) {

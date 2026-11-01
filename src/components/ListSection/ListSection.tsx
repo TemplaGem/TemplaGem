@@ -9,6 +9,7 @@ import {
 import { putPromptsDB } from "~src/services/indexed-db"
 import { getStoredPrompts } from "~src/services/sync-storage"
 import type { IPrompt } from "~src/types"
+import { GUEST_MODE_STORAGE_KEY } from "~src/utils/auth"
 import { resolvePromptIcon } from "~src/utils/prompt-icons"
 import {
   getStoredSortOption,
@@ -72,6 +73,15 @@ export default function ListSection({
         if (Array.isArray(local) && local.length > 0) {
           setPrompts(local)
           setIsLoading(false)
+        }
+
+        const isGuest =
+          typeof window !== "undefined" &&
+          window.localStorage.getItem(GUEST_MODE_STORAGE_KEY) === "true"
+
+        if (isGuest) {
+          setPrompts(local ?? [])
+          return
         }
 
         // 2. Try to fetch fresh or memory/localStorage cached prompts

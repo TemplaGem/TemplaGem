@@ -6,7 +6,11 @@ import IconPicker from "~src/components/IconPicker/IconPicker"
 import TemplateHighlight from "~src/components/TemplateHighlight/TemplateHighlight"
 import Btn from "~src/components/ui/Btn/Btn"
 import { createPrompt, invalidatePromptsCache } from "~src/prompts-api"
-import { enqueueCreatePrompt, generateTempId, scheduleSync } from "~src/services/sync.service"
+import {
+  enqueueCreatePrompt,
+  generateTempId,
+  scheduleSync
+} from "~src/services/sync.service"
 import { getStoredPrompts, saveStoredPrompts } from "~src/services/sync-storage"
 import type { IPrompt } from "~src/types"
 import { GUEST_MODE_STORAGE_KEY } from "~src/utils/auth"
