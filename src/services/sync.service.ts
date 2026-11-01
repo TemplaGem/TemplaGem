@@ -44,6 +44,11 @@ export async function syncPromptsApi(
 }
 
 let activeSyncPromise: Promise<SyncExecutionResult> | null = null
+let pendingResyncOptions: {
+  force?: boolean
+  accessToken?: string
+  queryClient?: QueryClient
+} | null = null
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
 
 export async function syncPrompts(options?: {
@@ -52,14 +57,32 @@ export async function syncPrompts(options?: {
   queryClient?: QueryClient
 }): Promise<SyncExecutionResult> {
   if (activeSyncPromise) {
+    pendingResyncOptions = {
+      ...pendingResyncOptions,
+      ...options
+    }
     return activeSyncPromise
   }
 
   activeSyncPromise = (async () => {
     try {
-      return await executeSync(options)
+      let result = await executeSync(options)
+      while (pendingResyncOptions !== null) {
+        const nextOptions = pendingResyncOptions
+        pendingResyncOptions = null
+        const queue = await getSyncQueue()
+        const hasPendingMutations =
+          queue.created.length > 0 ||
+          queue.updated.length > 0 ||
+          queue.deletedIds.length > 0
+        if (hasPendingMutations || nextOptions.force) {
+          result = await executeSync(nextOptions)
+        }
+      }
+      return result
     } finally {
       activeSyncPromise = null
+      pendingResyncOptions = null
     }
   })()
 
@@ -102,9 +125,15 @@ async function executeSync(options?: {
 
   const payload: SyncPromptsPayloadDto = {
     lastSyncTimestamp,
-    created: queue.created,
-    updated: queue.updated,
-    deletedIds: queue.deletedIds
+    created: queue.created.map((item) => ({
+      ...item,
+      tags: item.tags ? [...item.tags] : undefined
+    })),
+    updated: queue.updated.map((item) => ({
+      ...item,
+      tags: item.tags ? [...item.tags] : undefined
+    })),
+    deletedIds: [...queue.deletedIds]
   }
 
   // 5. Send API request

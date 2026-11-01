@@ -134,6 +134,52 @@ describe("Offline-First Sync Engine - Service Execution", () => {
       expect(res3.ok).toBe(true)
     })
 
+    it("automatically runs a follow-up sync when new mutations arrive while a sync is in-flight", async () => {
+      setAccessToken(makeJwt())
+
+      let fetchCallCount = 0
+      vi.spyOn(global, "fetch").mockImplementation(async (_url, init) => {
+        fetchCallCount++
+        const body = init?.body ? JSON.parse(init.body as string) : {}
+
+        if (fetchCallCount === 1) {
+          // Simulate user adding a new prompt while first sync is in-flight
+          await enqueueCreatePrompt({
+            clientTempId: "inflight-new-temp",
+            title: "Added During Sync",
+            body: "Body"
+          })
+          // Trigger syncPrompts while first is still running
+          void syncPrompts()
+        }
+
+        const appliedCreated = Array.isArray(body.created)
+          ? body.created.map((c: { clientTempId: string }, idx: number) => ({
+              clientTempId: c.clientTempId,
+              serverId: `srv-${fetchCallCount}-${idx}`,
+              createdAt: "2026-10-25T15:30:00.000Z",
+              updatedAt: "2026-10-25T15:30:00.000Z"
+            }))
+          : []
+
+        return new Response(
+          JSON.stringify({
+            applied: { created: appliedCreated, updated: [], deleted: [] },
+            serverChanges: { prompts: [], deletedIds: [] },
+            syncTimestamp: "2026-10-25T15:35:00.000Z"
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      })
+
+      const res = await syncPrompts()
+      expect(res.ok).toBe(true)
+      expect(fetchCallCount).toBe(2)
+
+      const queueAfter = await getSyncQueue()
+      expect(queueAfter.created).toHaveLength(0)
+    })
+
     it("handles FEATURE_CLOUD_SYNC disabled (403 Forbidden) by setting status to local_only without UI error", async () => {
       setAccessToken(makeJwt())
 
