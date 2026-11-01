@@ -15,7 +15,7 @@ import * as z from "zod"
 import Btn from "~src/components/ui/Btn/Btn"
 import { deleteAllPrompts, invalidatePromptsCache } from "~src/prompts-api"
 import { clearPromptsDB } from "~src/services/indexed-db"
-import { clearSyncQueue } from "~src/services/sync-storage"
+import { clearSyncQueue, saveStoredPrompts } from "~src/services/sync-storage"
 import { deleteUser } from "~src/user-api"
 import { logout } from "~src/utils/auth"
 import {
@@ -135,6 +135,8 @@ export default function SettingsPage({
       await deleteAllPrompts()
       await clearPromptsDB().catch(() => null)
       await clearSyncQueue().catch(() => null)
+      await saveStoredPrompts([]).catch(() => null)
+      invalidatePromptsCache()
       setIsConfirmModalOpen(false)
       setDeleteAllSuccess("All prompts have been deleted.")
     } catch (err) {

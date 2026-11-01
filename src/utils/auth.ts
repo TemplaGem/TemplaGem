@@ -1,3 +1,4 @@
+import { clearPromptsDB, deleteMetaDB } from "../services/indexed-db"
 import type {
   ApiMessageResponse,
   AuthLoginResponse,
@@ -214,9 +215,17 @@ function clearPromptsStorageCache(): void {
   ) {
     window.localStorage.removeItem("templagem_prompts_cache")
     window.localStorage.removeItem("prompthub_prompts_cache")
+    window.localStorage.removeItem("templagem_sync_queue")
+    window.localStorage.removeItem("templagem_last_sync_timestamp")
   }
   syncChromeStorage("templagem_prompts_cache", null)
   syncChromeStorage("prompthub_prompts_cache", null)
+  syncChromeStorage("templagem_sync_queue", null)
+  syncChromeStorage("templagem_last_sync_timestamp", null)
+  void clearPromptsDB().catch(() => null)
+  void deleteMetaDB("syncQueue").catch(() => null)
+  void deleteMetaDB("lastSyncTimestamp").catch(() => null)
+  void deleteMetaDB("prompts_initialized").catch(() => null)
 }
 
 export async function invalidateRefreshToken(
