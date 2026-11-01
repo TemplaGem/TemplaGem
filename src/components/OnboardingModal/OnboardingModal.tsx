@@ -33,6 +33,12 @@ export default function OnboardingModal({
   const totalSteps = 3
 
   useEffect(() => {
+    if (isOpen) {
+      setCurrentStep(0)
+    }
+  }, [isOpen])
+
+  useEffect(() => {
     if (!isOpen) return
 
     const handleKeyDown = (e: KeyboardEvent) => {
