@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import CreatePromptModal from "~src/components/CreatePromptModal/CreatePromptModal"
 import ListSection from "~src/components/ListSection/ListSection"
 import PromptDetailsModal from "~src/components/PromptDetailsModal/PromptDetailsModal"
+import SettingsPage from "~src/components/SettingsPage/SettingsPage"
 import Popup from "~src/popup"
 import * as promptsApiModule from "~src/prompts-api"
 import type { IPrompt } from "~src/types"
@@ -165,11 +166,11 @@ describe("PromptDetailsModal", () => {
     expect(await screen.findByText("Copied!")).toBeInTheDocument()
 
     // Edit title
-    await user.click(screen.getByRole("button", { name: /edit title/i }))
+    await user.click(screen.getByRole("button", { name: /^edit$/i }))
     const titleInput = screen.getByPlaceholderText("Prompt title")
     await user.clear(titleInput)
     await user.type(titleInput, "Updated TS Prompt")
-    await user.click(screen.getByRole("button", { name: /save title/i }))
+    await user.click(screen.getByRole("button", { name: /save changes/i }))
 
     expect(updateTitleSpy).toHaveBeenCalledWith({
       promptId: SAMPLE_PROMPT._id,
@@ -178,13 +179,13 @@ describe("PromptDetailsModal", () => {
     expect(await screen.findByText("Updated TS Prompt")).toBeInTheDocument()
 
     // Edit tags via custom tags input
-    await user.click(screen.getByRole("button", { name: /edit tags/i }))
+    await user.click(screen.getByRole("button", { name: /^edit$/i }))
     const customTagsInput = screen.getByPlaceholderText(
       /tags \(comma separated\)/i
     )
     await user.clear(customTagsInput)
     await user.type(customTagsInput, "architecture, clean-code")
-    await user.click(screen.getByRole("button", { name: /save tags/i }))
+    await user.click(screen.getByRole("button", { name: /save changes/i }))
 
     expect(updateTagsSpy).toHaveBeenCalledWith({
       promptId: SAMPLE_PROMPT._id,
@@ -193,13 +194,13 @@ describe("PromptDetailsModal", () => {
     expect(await screen.findByText("clean-code")).toBeInTheDocument()
 
     // Edit prompt body
-    await user.click(screen.getByRole("button", { name: /edit prompt/i }))
+    await user.click(screen.getByRole("button", { name: /^edit$/i }))
     const bodyTextarea = screen.getByPlaceholderText(
       /write your prompt template/i
     )
     await user.clear(bodyTextarea)
     await user.type(bodyTextarea, "New prompt body instructions")
-    await user.click(screen.getByRole("button", { name: /save prompt/i }))
+    await user.click(screen.getByRole("button", { name: /save changes/i }))
 
     expect(updateBodySpy).toHaveBeenCalledWith({
       promptId: SAMPLE_PROMPT._id,
@@ -229,7 +230,7 @@ describe("PromptDetailsModal", () => {
     expect(onClose).toHaveBeenCalled()
   })
 
-  it("supports cancelling all edit sections, saving multiple open edits, and handling errors", async () => {
+  it("supports cancelling edit mode, saving multiple modified fields at once, and handling errors", async () => {
     const user = userEvent.setup()
     const onUpdated = vi.fn()
 
@@ -254,25 +255,26 @@ describe("PromptDetailsModal", () => {
 
     expect(screen.getByText("No tags")).toBeInTheDocument()
 
-    // Open and cancel Title, Tags, and Body edits
-    await user.click(screen.getByRole("button", { name: /edit title/i }))
+    // Open and cancel Edit mode
+    await user.click(screen.getByRole("button", { name: /^edit$/i }))
     await user.click(screen.getByRole("button", { name: /cancel/i }))
 
-    await user.click(screen.getByRole("button", { name: /edit tags/i }))
-    await user.click(screen.getByRole("button", { name: /cancel/i }))
-
-    await user.click(screen.getByRole("button", { name: /edit prompt/i }))
-    await user.click(screen.getByRole("button", { name: /cancel/i }))
-
-    // Error handling when saving title fails
+    // Error handling when saving fails
     updateTitleSpy.mockRejectedValueOnce(new Error("Title update failed"))
-    await user.click(screen.getByRole("button", { name: /edit title/i }))
-    await user.click(screen.getByRole("button", { name: /save title/i }))
+    await user.click(screen.getByRole("button", { name: /^edit$/i }))
+    await user.click(screen.getByRole("button", { name: /save changes/i }))
     expect(await screen.findByText("Title update failed")).toBeInTheDocument()
 
-    // Open all 3 edit sections and click footer "Save changes"
-    await user.click(screen.getByRole("button", { name: /edit tags/i }))
-    await user.click(screen.getByRole("button", { name: /edit prompt/i }))
+    // Modify all 3 fields and click footer "Save changes"
+    await user.type(screen.getByPlaceholderText("Prompt title"), " v2")
+    await user.type(
+      screen.getByPlaceholderText(/tags \(comma separated\)/i),
+      "tag-a, tag-b"
+    )
+    await user.type(
+      screen.getByPlaceholderText(/write your prompt template/i),
+      " updated"
+    )
 
     await user.click(screen.getByRole("button", { name: /save changes/i }))
     await waitFor(() => {
@@ -281,6 +283,27 @@ describe("PromptDetailsModal", () => {
       expect(updateBodySpy).toHaveBeenCalled()
       expect(onUpdated).toHaveBeenCalled()
     })
+
+    // Test copy error handling and $oid prompt id branch
+    const clipboardSpy = vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(new Error("Clip error"))
+    const oidPrompt = {
+      _id: { $oid: "65f1a2b3c4d5e6f7a8b9c0d1" } as unknown as string,
+      title: "OID Prompt",
+      body: "OID Body",
+      tags: ["oid"]
+    }
+    const { unmount: unmountOid } = render(
+      <PromptDetailsModal
+        prompt={oidPrompt as unknown as IPrompt}
+        isOpen={true}
+        onClose={vi.fn()}
+      />
+    )
+    const copyBtns = screen.getAllByRole("button", { name: /^copy$/i })
+    await user.click(copyBtns[copyBtns.length - 1])
+    expect(await screen.findByText("Failed to copy prompt to clipboard")).toBeInTheDocument()
+    clipboardSpy.mockRestore()
+    unmountOid()
   })
 
   it("renders template variable highlights in details view and edit mode preview", async () => {
@@ -305,8 +328,8 @@ describe("PromptDetailsModal", () => {
       screen.getByTestId("template-variable-framework")
     ).toBeInTheDocument()
 
-    // Switch to editing body
-    await user.click(screen.getByRole("button", { name: /edit prompt/i }))
+    // Switch to edit mode
+    await user.click(screen.getByRole("button", { name: /^edit$/i }))
     expect(screen.getByTestId("template-preview-box")).toBeInTheDocument()
   })
 })
@@ -433,11 +456,11 @@ describe("ListSection & Popup Integration", () => {
     await user.click(screen.getByText("TypeScript Refactoring"))
     expect(screen.getByRole("dialog")).toBeInTheDocument()
 
-    await user.click(screen.getByRole("button", { name: /edit title/i }))
+    await user.click(screen.getByRole("button", { name: /^edit$/i }))
     const titleInput = screen.getByPlaceholderText("Prompt title")
     await user.clear(titleInput)
     await user.type(titleInput, "Renamed TS Prompt")
-    await user.click(screen.getByRole("button", { name: /save title/i }))
+    await user.click(screen.getByRole("button", { name: /save changes/i }))
 
     await waitFor(() => {
       expect(screen.getAllByText("Renamed TS Prompt").length).toBeGreaterThan(0)
@@ -449,6 +472,44 @@ describe("ListSection & Popup Integration", () => {
     await waitFor(() => {
       expect(screen.queryByText("Renamed TS Prompt")).not.toBeInTheDocument()
     })
+
+    // Test ListSection without external prompts (loads from storage & chrome.storage)
+    let listStorageListener:
+      | ((changes: Record<string, chrome.storage.StorageChange>) => void)
+      | undefined
+    vi.stubGlobal("chrome", {
+      storage: {
+        local: {
+          get: vi.fn().mockResolvedValue({
+            templagem_prompts_cache: [
+              { _id: "cached-list-1", title: "Cached List 1", body: "B", tags: [] }
+            ]
+          }),
+          set: vi.fn().mockResolvedValue(undefined),
+          remove: vi.fn().mockResolvedValue(undefined)
+        },
+        onChanged: {
+          addListener: vi.fn((fn) => {
+            listStorageListener = fn
+          }),
+          removeListener: vi.fn()
+        }
+      }
+    })
+    vi.spyOn(promptsApiModule, "fetchPrompts").mockResolvedValueOnce([])
+
+    const { unmount: unmountList } = render(<ListSection searchQuery="" />)
+    expect(await screen.findByText("Cached List 1")).toBeInTheDocument()
+
+    // Trigger storage change
+    act(() => {
+      listStorageListener?.({
+        templagem_prompts_cache: { newValue: [] }
+      })
+    })
+
+    unmountList()
+    vi.unstubAllGlobals()
   })
 
   it("renders Popup in unauthenticated and authenticated states and handles modals", async () => {
@@ -519,6 +580,9 @@ describe("ListSection & Popup Integration", () => {
     }
     expect(screen.getByText("Server Connection")).toBeInTheDocument()
     expect(screen.getByTestId("backend-badge")).toBeInTheDocument()
+
+    // Clicking again returns early
+    await user.click(settingsHeading)
 
     // Test Auto / Dark / Light segment buttons
     const darkSegmentBtn = screen.getByRole("button", { name: "Dark" })
@@ -620,6 +684,17 @@ describe("ListSection & Popup Integration", () => {
 
     // Re-open SettingsPage and sign out
     await user.click(screen.getByRole("button", { name: /settings/i }))
+
+    // Test onOpenTutorial prop if provided to SettingsPage
+    const onOpenTutorial = vi.fn()
+    const { unmount: unmountTutorialSettings } = render(
+      <SettingsPage onBack={vi.fn()} onOpenTutorial={onOpenTutorial} />
+    )
+    const tutorialBtns = screen.getAllByRole("button", { name: /replay onboarding guide/i })
+    await user.click(tutorialBtns[tutorialBtns.length - 1])
+    expect(onOpenTutorial).toHaveBeenCalled()
+    unmountTutorialSettings()
+
     vi.spyOn(authModule, "logout").mockImplementation(async () => {
       authModule.clearAccessToken()
       authModule.clearRefreshToken()
@@ -629,5 +704,105 @@ describe("ListSection & Popup Integration", () => {
     expect(
       await screen.findByRole("button", { name: /create account/i })
     ).toBeInTheDocument()
+  })
+
+  it("handles guest mode, online event sync, and storage changes in Popup", async () => {
+    const user = userEvent.setup()
+    let storageListener:
+      | ((changes: Record<string, chrome.storage.StorageChange>) => void)
+      | undefined
+
+    const header = btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }))
+    const validToken = `${header}.${btoa(
+      JSON.stringify({
+        email: "guest@example.com",
+        exp: Math.floor(Date.now() / 1000) + 3600
+      })
+    )}.sig`
+
+    const stub = {
+      storage: {
+        local: {
+          get: vi.fn().mockImplementation((keys) => {
+            if (Array.isArray(keys)) {
+              return Promise.resolve({
+                templagem_access_token: validToken,
+                templagem_refresh_token: validToken
+              })
+            }
+            return Promise.resolve({
+              templagem_guest_mode: true
+            })
+          }),
+          set: vi.fn().mockResolvedValue(undefined),
+          remove: vi.fn().mockResolvedValue(undefined)
+        },
+        onChanged: {
+          addListener: vi.fn((fn) => {
+            storageListener = fn
+          }),
+          removeListener: vi.fn()
+        }
+      }
+    }
+    vi.stubGlobal("chrome", stub)
+
+    const { unmount } = render(<Popup />)
+
+    // Initially authenticated via storage tokens
+    expect(
+      await screen.findByRole("button", { name: /create new prompt/i })
+    ).toBeInTheDocument()
+
+    // Online event when authenticated vs unauthenticated
+    act(() => {
+      window.dispatchEvent(new Event("online"))
+    })
+
+    // Simulate token change in storage listener
+    act(() => {
+      storageListener?.({
+        templagem_access_token: { newValue: validToken }
+      })
+    })
+
+    // Test refresh token branch in storage listener
+    act(() => {
+      storageListener?.({
+        templagem_refresh_token: { newValue: validToken }
+      })
+    })
+
+    // Test token removed branch in storage listener
+    authModule.clearAccessToken()
+    authModule.clearRefreshToken()
+    act(() => {
+      storageListener?.({
+        templagem_access_token: { newValue: undefined },
+        templagem_refresh_token: { newValue: undefined }
+      })
+    })
+
+    // Test sign in / register link click in SettingsPage when unauthenticated
+    await user.click(screen.getByRole("button", { name: /settings/i }))
+    expect(screen.getByRole("heading", { name: "Settings" })).toBeInTheDocument()
+
+    // Test onOpenAuth callback in SettingsPage
+    const openAuthBtn = screen.getByRole("button", { name: /sign in \/ register/i })
+    await user.click(openAuthBtn)
+    expect(screen.queryByRole("heading", { name: "Settings" })).not.toBeInTheDocument()
+
+    // Click Continue Offline
+    const offlineBtn = screen.getByRole("button", { name: /work locally without account/i })
+    await user.click(offlineBtn)
+    expect(screen.getByTestId("offline-notice-banner")).toBeInTheDocument()
+
+    // Click offline banner Sign In / Register button
+    const bannerLink = screen.getByRole("button", { name: /sign in \/ register/i })
+    await user.click(bannerLink)
+    expect(screen.getByRole("button", { name: /create account/i })).toBeInTheDocument()
+
+    unmount()
+    vi.unstubAllGlobals()
   })
 })

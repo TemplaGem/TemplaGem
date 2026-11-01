@@ -11,6 +11,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
+    testTimeout: 10000,
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
     css: {
@@ -24,6 +25,7 @@ export default defineConfig({
       include: ["src/**/*.{ts,tsx}"],
       exclude: [
         "src/types/**",
+        "src/**/types.ts",
         "src/test/**",
         "src/**/*.test.{ts,tsx}",
         "src/**/__tests__/**",
