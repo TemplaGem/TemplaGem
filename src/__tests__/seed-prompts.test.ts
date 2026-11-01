@@ -80,9 +80,13 @@ describe("Seed Initial Prompts on Frontend", () => {
       )
     })
 
-    it("is idempotent: subsequent calls do not duplicate prompts", async () => {
-      const firstRun = await seedInitialPrompts()
+    it("is idempotent: concurrent and subsequent calls do not duplicate prompts", async () => {
+      const [firstRun, concurrentRun] = await Promise.all([
+        seedInitialPrompts(),
+        seedInitialPrompts()
+      ])
       expect(firstRun).toHaveLength(INITIAL_TEST_PROMPTS.length)
+      expect(concurrentRun).toHaveLength(INITIAL_TEST_PROMPTS.length)
 
       const secondRun = await seedInitialPrompts()
       expect(secondRun).toHaveLength(INITIAL_TEST_PROMPTS.length)

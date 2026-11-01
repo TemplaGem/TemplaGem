@@ -57,63 +57,77 @@ export const INITIAL_TEST_PROMPTS: InitialPromptTemplate[] = [
 
 export const PROMPTS_INITIALIZED_KEY = "prompts_initialized"
 
+let activeSeedPromise: Promise<IPrompt[]> | null = null
+
 export async function isPromptsInitialized(): Promise<boolean> {
   const isInit = await getMetaDB<boolean>(PROMPTS_INITIALIZED_KEY)
   return Boolean(isInit)
 }
 
 export async function seedInitialPrompts(force = false): Promise<IPrompt[]> {
-  const isInit = await getMetaDB<boolean>(PROMPTS_INITIALIZED_KEY)
-  if (isInit && !force) {
-    const existing = await getAllPromptsDB()
-    if (existing.length > 0) {
-      return existing
-    }
+  if (activeSeedPromise && !force) {
+    return activeSeedPromise
   }
 
-  const now = new Date().toISOString()
-  const seededPrompts: IPrompt[] = INITIAL_TEST_PROMPTS.map((item) => {
-    const tempId = generateTempId()
-    return {
-      _id: tempId,
-      id: tempId,
-      clientTempId: tempId,
-      title: item.title,
-      body: item.body,
-      tags: [...item.tags],
-      icon: item.icon,
-      access: item.access,
-      createdAt: now,
-      updatedAt: now
+  const runSeed = async (): Promise<IPrompt[]> => {
+    const isInit = await getMetaDB<boolean>(PROMPTS_INITIALIZED_KEY)
+    if (isInit && !force) {
+      const existing = await getAllPromptsDB()
+      if (existing.length > 0) {
+        return existing
+      }
     }
-  })
 
-  // 1. Persist directly into IndexedDB
-  await putPromptsDB(seededPrompts)
-  await setMetaDB(PROMPTS_INITIALIZED_KEY, true)
-  setCachedPrompts(seededPrompts)
-
-  // 2. Enqueue into syncQueue.created so they sync to backend when connected
-  const queue = await getSyncQueue()
-  for (const p of seededPrompts) {
-    const alreadyInQueue = queue.created.some(
-      (item) => item.clientTempId === p.clientTempId
-    )
-    if (!alreadyInQueue) {
-      const syncItem: SyncPromptItemDto = {
-        clientTempId: p.clientTempId,
-        title: p.title,
-        body: p.body,
-        tags: p.tags,
-        icon: p.icon,
-        access: p.access,
+    const now = new Date().toISOString()
+    const seededPrompts: IPrompt[] = INITIAL_TEST_PROMPTS.map((item) => {
+      const tempId = generateTempId()
+      return {
+        _id: tempId,
+        id: tempId,
+        clientTempId: tempId,
+        title: item.title,
+        body: item.body,
+        tags: [...item.tags],
+        icon: item.icon,
+        access: item.access,
         createdAt: now,
         updatedAt: now
       }
-      queue.created.push(syncItem)
-    }
-  }
-  await saveSyncQueue(queue)
+    })
 
-  return seededPrompts
+    // 1. Persist directly into IndexedDB
+    await putPromptsDB(seededPrompts)
+    await setMetaDB(PROMPTS_INITIALIZED_KEY, true)
+    setCachedPrompts(seededPrompts)
+
+    // 2. Enqueue into syncQueue.created so they sync to backend when connected
+    const queue = await getSyncQueue()
+    for (const p of seededPrompts) {
+      const alreadyInQueue = queue.created.some(
+        (item) => item.clientTempId === p.clientTempId
+      )
+      if (!alreadyInQueue) {
+        const syncItem: SyncPromptItemDto = {
+          clientTempId: p.clientTempId,
+          title: p.title,
+          body: p.body,
+          tags: p.tags,
+          icon: p.icon,
+          access: p.access,
+          createdAt: now,
+          updatedAt: now
+        }
+        queue.created.push(syncItem)
+      }
+    }
+    await saveSyncQueue(queue)
+
+    return seededPrompts
+  }
+
+  activeSeedPromise = runSeed().finally(() => {
+    activeSeedPromise = null
+  })
+
+  return activeSeedPromise
 }

@@ -31,20 +31,25 @@ export function getCachedPrompts(): IPrompt[] | null {
     return promptsCache
   }
   if (typeof window !== "undefined" && window.localStorage) {
-    const raw =
-      window.localStorage.getItem(PROMPTS_CACHE_STORAGE_KEY) ??
-      window.localStorage.getItem(LEGACY_PROMPTS_CACHE_STORAGE_KEY)
+    const currentRaw = window.localStorage.getItem(PROMPTS_CACHE_STORAGE_KEY)
+    const legacyRaw =
+      currentRaw === null
+        ? window.localStorage.getItem(LEGACY_PROMPTS_CACHE_STORAGE_KEY)
+        : null
+    const raw = currentRaw ?? legacyRaw
     if (raw) {
       try {
         promptsCache = JSON.parse(raw) as IPrompt[]
-        window.localStorage.setItem(
-          PROMPTS_CACHE_STORAGE_KEY,
-          JSON.stringify(promptsCache)
-        )
-        if (typeof chrome !== "undefined" && chrome.storage?.local) {
-          void chrome.storage.local.set({
-            [PROMPTS_CACHE_STORAGE_KEY]: promptsCache
-          })
+        if (currentRaw === null && legacyRaw !== null) {
+          window.localStorage.setItem(
+            PROMPTS_CACHE_STORAGE_KEY,
+            JSON.stringify(promptsCache)
+          )
+          if (typeof chrome !== "undefined" && chrome.storage?.local) {
+            void chrome.storage.local.set({
+              [PROMPTS_CACHE_STORAGE_KEY]: promptsCache
+            })
+          }
         }
         return promptsCache
       } catch {
