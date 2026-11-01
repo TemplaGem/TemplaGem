@@ -41,6 +41,8 @@ export async function loadPromptsForContentScript(
   }
 
   let storedAccessToken: string | undefined
+  let storedRefreshToken: string | undefined
+  let cachedPrompts: IPrompt[] | undefined
   let storedTheme: ThemeMode | ThemePreference | undefined
 
   if (typeof chrome !== "undefined" && chrome.storage?.local) {
@@ -57,6 +59,7 @@ export async function loadPromptsForContentScript(
       stored[REFRESH_TOKEN_STORAGE_KEY] ??
       stored[LEGACY_REFRESH_TOKEN_STORAGE_KEY]
     if (typeof rawRefresh === "string") {
+      storedRefreshToken = rawRefresh
       setRefreshToken(rawRefresh)
     }
     const rawAccess =
@@ -66,30 +69,58 @@ export async function loadPromptsForContentScript(
       storedAccessToken = rawAccess
       setAccessToken(storedAccessToken)
     }
-    const cachedPrompts =
+    const rawCached =
       stored[PROMPTS_CACHE_STORAGE_KEY] ??
       stored[LEGACY_PROMPTS_CACHE_STORAGE_KEY]
+    if (Array.isArray(rawCached)) {
+      cachedPrompts = rawCached as IPrompt[]
+    }
     storedTheme =
       stored[THEME_STORAGE_KEY] === "dark" ||
       stored[THEME_STORAGE_KEY] === "light" ||
       stored[THEME_STORAGE_KEY] === "system"
         ? (stored[THEME_STORAGE_KEY] as ThemeMode | ThemePreference)
         : undefined
-    if (!forceRefresh && Array.isArray(cachedPrompts)) {
+    if (!forceRefresh && cachedPrompts !== undefined) {
       return {
         ok: true,
-        prompts: cachedPrompts as IPrompt[],
+        prompts: cachedPrompts,
         isAuthenticated: true,
         theme: storedTheme
       }
     }
   }
 
-  const prompts = await fetchPrompts(storedAccessToken, forceRefresh)
-  return {
-    ok: true,
-    prompts,
-    isAuthenticated: true,
-    theme: storedTheme
+  if (
+    !storedAccessToken &&
+    !storedRefreshToken &&
+    cachedPrompts !== undefined
+  ) {
+    return {
+      ok: true,
+      prompts: cachedPrompts,
+      isAuthenticated: cachedPrompts.length > 0,
+      theme: storedTheme
+    }
+  }
+
+  try {
+    const prompts = await fetchPrompts(storedAccessToken, forceRefresh)
+    return {
+      ok: true,
+      prompts,
+      isAuthenticated: true,
+      theme: storedTheme
+    }
+  } catch (error) {
+    if (cachedPrompts !== undefined) {
+      return {
+        ok: true,
+        prompts: cachedPrompts,
+        isAuthenticated: true,
+        theme: storedTheme
+      }
+    }
+    throw error
   }
 }

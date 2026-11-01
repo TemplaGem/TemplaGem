@@ -7,6 +7,7 @@ import {
   TEMPLAGEM_GET_PROMPTS_MESSAGE
 } from "../background"
 import { POPOVER_OFFSET_PX } from "../contents/gemini-dom"
+import { loadPromptsForContentScript } from "../contents/gemini-api"
 import GeminiPromptsOverlay, {
   computePopoverPosition,
   detectPageTheme,
@@ -814,6 +815,7 @@ describe("Background script & Gemini content script", () => {
       // Dialog should close and prompt body should be inserted
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
       expect(textarea.value).toBe(mockPrompts[1].body)
+      await new Promise((r) => setTimeout(r, 110))
     })
 
     it("supports selecting prompt with Tab key and closing with Escape from Gemini input", async () => {
@@ -853,6 +855,7 @@ describe("Background script & Gemini content script", () => {
       })
       fireEvent.keyDown(textarea, { key: "Escape" })
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+      await new Promise((r) => setTimeout(r, 110))
     })
 
     it("closes popover when user starts typing, presses Backspace/Delete, or pastes in Gemini input", async () => {
@@ -936,6 +939,73 @@ describe("Background script & Gemini content script", () => {
       })
       fireEvent.keyDown(textarea, { key: "Shift" })
       expect(screen.getByRole("dialog")).toBeInTheDocument()
+    })
+  })
+
+  describe("loadPromptsForContentScript", () => {
+    it("falls back to storage when runtime.sendMessage fails or returns invalid response", async () => {
+      vi.stubGlobal("chrome", {
+        runtime: {
+          sendMessage: vi.fn().mockRejectedValue(new Error("No background"))
+        },
+        storage: {
+          local: {
+            get: vi.fn().mockResolvedValue({
+              templagem_refresh_token: "refresh-token-123",
+              templagem_access_token: "access-token-123",
+              templagem_prompts_cache: mockPrompts,
+              templagem_theme: "dark"
+            }),
+            set: vi.fn().mockResolvedValue(undefined),
+            remove: vi.fn().mockResolvedValue(undefined)
+          }
+        }
+      })
+
+      const res = await loadPromptsForContentScript(false)
+      expect(res.ok).toBe(true)
+      expect(res.prompts).toHaveLength(3)
+      expect(res.theme).toBe("dark")
+      expect(res.isAuthenticated).toBe(true)
+
+      // Also test forceRefresh fallback when unauthenticated vs when fetchPrompts fails
+      vi.stubGlobal("chrome", {
+        runtime: {
+          sendMessage: vi.fn().mockRejectedValue(new Error("No background"))
+        },
+        storage: {
+          local: {
+            get: vi.fn().mockResolvedValue({
+              templagem_prompts_cache: mockPrompts
+            })
+          }
+        }
+      })
+      const unauthCached = await loadPromptsForContentScript(true)
+      expect(unauthCached.ok).toBe(true)
+      expect(unauthCached.prompts).toHaveLength(3)
+
+      vi.spyOn(promptsApiModule, "fetchPrompts").mockRejectedValueOnce(
+        new Error("Network error")
+      )
+      vi.stubGlobal("chrome", {
+        runtime: {
+          sendMessage: vi.fn().mockRejectedValue(new Error("No background"))
+        },
+        storage: {
+          local: {
+            get: vi.fn().mockResolvedValue({
+              templagem_access_token: "access-token-123",
+              templagem_prompts_cache: mockPrompts
+            }),
+            set: vi.fn().mockResolvedValue(undefined),
+            remove: vi.fn().mockResolvedValue(undefined)
+          }
+        }
+      })
+      const failedFetchCached = await loadPromptsForContentScript(true)
+      expect(failedFetchCached.ok).toBe(true)
+      expect(failedFetchCached.prompts).toHaveLength(3)
     })
   })
 })

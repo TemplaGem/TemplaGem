@@ -168,6 +168,19 @@ export function usePromptSync() {
   const [isSyncing, setIsSyncing] = useState(false)
   const [lastSyncTimestamp, setLastSyncTimestamp] = useState<string | null>(null)
 
+  const syncNow = useCallback(async (): Promise<SyncExecutionResult> => {
+    setIsSyncing(true)
+    try {
+      const res = await syncPrompts({ queryClient })
+      setStatus(res.status)
+      const ts = await getLastSyncTimestamp()
+      setLastSyncTimestamp(ts)
+      return res
+    } finally {
+      setIsSyncing(false)
+    }
+  }, [queryClient])
+
   useEffect(() => {
     void getLastSyncTimestamp().then(setLastSyncTimestamp)
     void getSyncStatus().then(setStatus)
@@ -218,20 +231,7 @@ export function usePromptSync() {
         window.removeEventListener("online", handleOnline)
       }
     }
-  }, [])
-
-  const syncNow = useCallback(async (): Promise<SyncExecutionResult> => {
-    setIsSyncing(true)
-    try {
-      const res = await syncPrompts({ queryClient })
-      setStatus(res.status)
-      const ts = await getLastSyncTimestamp()
-      setLastSyncTimestamp(ts)
-      return res
-    } finally {
-      setIsSyncing(false)
-    }
-  }, [queryClient])
+  }, [syncNow])
 
   return {
     status,
