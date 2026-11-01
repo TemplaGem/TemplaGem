@@ -43,12 +43,8 @@ export default function Popup() {
     const refresh = getRefreshToken()
     return Boolean(access || refresh)
   })
-  const [isGuestMode, setIsGuestMode] = useState<boolean>(() => {
-    if (typeof window !== "undefined" && window.localStorage) {
-      return window.localStorage.getItem(GUEST_MODE_STORAGE_KEY) === "true"
-    }
-    return false
-  })
+  const [isGuestMode, setIsGuestMode] = useState<boolean>(true)
+  const [showAuthForm, setShowAuthForm] = useState<boolean>(false)
   const [theme, setThemeState] = useState<ThemeMode>(() => getTheme())
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
@@ -233,41 +229,20 @@ export default function Popup() {
               setIsOnboardingOpen(true)
             }}
             onOpenAuth={() => {
-              setIsGuestMode(false)
-              if (typeof window !== "undefined" && window.localStorage) {
-                window.localStorage.removeItem(GUEST_MODE_STORAGE_KEY)
-              }
-              if (typeof chrome !== "undefined" && chrome.storage?.local) {
-                void chrome.storage.local.remove(GUEST_MODE_STORAGE_KEY)
-              }
+              setShowAuthForm(true)
               setIsSettingsOpen(false)
             }}
           />
-        ) : isUnlocked ? (
+        ) : showAuthForm ? (
+          <AuthForm
+            onAuthSuccess={() => {
+              handleAuthSuccess()
+              setShowAuthForm(false)
+            }}
+            onContinueOffline={() => setShowAuthForm(false)}
+          />
+        ) : (
           <>
-            {!isAuthenticated && isGuestMode && (
-              <div
-                className="offlineNoticeBanner"
-                data-testid="offline-notice-banner">
-                <span className="offlineNoticeText">
-                  Offline Mode (local prompts)
-                </span>
-                <button
-                  type="button"
-                  className="offlineSignInLink"
-                  onClick={() => {
-                    setIsGuestMode(false)
-                    if (typeof window !== "undefined" && window.localStorage) {
-                      window.localStorage.removeItem(GUEST_MODE_STORAGE_KEY)
-                    }
-                    if (typeof chrome !== "undefined" && chrome.storage?.local) {
-                      void chrome.storage.local.remove(GUEST_MODE_STORAGE_KEY)
-                    }
-                  }}>
-                  Sign In / Register
-                </button>
-              </div>
-            )}
             <SearchField
               value={searchQuery}
               onSearch={(query) => setSearchQuery(query)}
@@ -282,11 +257,6 @@ export default function Popup() {
               onClose={() => setIsCreateModalOpen(false)}
             />
           </>
-        ) : (
-          <AuthForm
-            onAuthSuccess={handleAuthSuccess}
-            onContinueOffline={handleContinueOffline}
-          />
         )}
         <OnboardingModal
           isOpen={isOnboardingOpen}

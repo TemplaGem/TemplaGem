@@ -520,9 +520,9 @@ describe("ListSection & Popup Integration", () => {
 
     render(<Popup />)
 
-    // Unauthenticated initially -> shows AuthForm with Sign In
+    // Unauthenticated initially -> defaults to direct prompt list without login screen
     expect(
-      screen.getByRole("button", { name: /sign in/i })
+      screen.getByRole("button", { name: /create new prompt/i })
     ).toBeInTheDocument()
 
     // Authenticate via token change wrapped in act
@@ -702,7 +702,7 @@ describe("ListSection & Popup Integration", () => {
     })
     await user.click(screen.getByRole("button", { name: /sign out/i }))
     expect(
-      await screen.findByRole("button", { name: /sign in/i })
+      await screen.findByRole("button", { name: /create new prompt/i })
     ).toBeInTheDocument()
   })
 
@@ -788,19 +788,15 @@ describe("ListSection & Popup Integration", () => {
     expect(screen.getByRole("heading", { name: "Settings" })).toBeInTheDocument()
 
     // Test onOpenAuth callback in SettingsPage
-    const openAuthBtn = screen.getByRole("button", { name: /sign in \/ register/i })
+    const openAuthBtn = screen.getByRole("button", { name: /sign in/i })
     await user.click(openAuthBtn)
     expect(screen.queryByRole("heading", { name: "Settings" })).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /work locally without account/i })).toBeInTheDocument()
 
-    // Click Continue Offline
+    // Click Continue Offline to return to prompts view
     const offlineBtn = screen.getByRole("button", { name: /work locally without account/i })
     await user.click(offlineBtn)
-    expect(screen.getByTestId("offline-notice-banner")).toBeInTheDocument()
-
-    // Click offline banner Sign In / Register button
-    const bannerLink = screen.getByRole("button", { name: /sign in \/ register/i })
-    await user.click(bannerLink)
-    expect(screen.getByRole("button", { name: /sign in/i })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /create new prompt/i })).toBeInTheDocument()
 
     unmount()
     vi.unstubAllGlobals()
