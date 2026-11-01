@@ -223,9 +223,23 @@ export async function reconcileSyncResult(
 
   // 1. Reconcile applied.created (clientTempId -> serverId mapping)
   if (Array.isArray(result.applied?.created)) {
+    const sentCreatedMap = new Map<string, SyncPromptItemDto>()
+    if (sentPayload?.created) {
+      for (const s of sentPayload.created) {
+        if (s.clientTempId) {
+          sentCreatedMap.set(s.clientTempId, s)
+        }
+      }
+    }
+
     for (const applied of result.applied.created) {
       const { clientTempId, serverId, createdAt, updatedAt } = applied
       if (!clientTempId) continue
+
+      const sentCreated = sentCreatedMap.get(clientTempId)
+      const currentQueuedCreated = queue.created.find(
+        (item) => item.clientTempId === clientTempId
+      )
 
       const prompt = prompts.find(
         (p) =>
@@ -234,17 +248,45 @@ export async function reconcileSyncResult(
           p.id === clientTempId
       )
 
+      // Check if the prompt was modified locally while the create request was in-flight
+      const wasModifiedInFlight =
+        sentCreated !== undefined &&
+        currentQueuedCreated !== undefined &&
+        JSON.stringify(currentQueuedCreated) !== JSON.stringify(sentCreated)
+
+      // Check if the prompt was deleted locally while the create request was in-flight
+      const wasDeletedInFlight =
+        sentCreated !== undefined && !currentQueuedCreated && !prompt
+
       if (prompt) {
         prompt._id = serverId
         prompt.id = serverId
         prompt.clientTempId = undefined
         if (createdAt) prompt.createdAt = createdAt
-        if (updatedAt) prompt.updatedAt = updatedAt
+        if (!wasModifiedInFlight && updatedAt) {
+          prompt.updatedAt = updatedAt
+        }
       }
 
       queue.created = queue.created.filter(
         (item) => item.clientTempId !== clientTempId
       )
+
+      if (wasDeletedInFlight) {
+        if (!queue.deletedIds.includes(serverId)) {
+          queue.deletedIds.push(serverId)
+        }
+      } else if (wasModifiedInFlight) {
+        queue.updated = queue.updated.filter(
+          (item) =>
+            item.promptId !== serverId && item.promptId !== clientTempId
+        )
+        queue.updated.push({
+          ...currentQueuedCreated,
+          clientTempId: undefined,
+          promptId: serverId
+        })
+      }
 
       for (const item of queue.updated) {
         if (item.promptId === clientTempId) {
@@ -327,7 +369,12 @@ export async function reconcileSyncResult(
       }
 
       const existingIndex = prompts.findIndex(
-        (p) => p._id === serverId || p.id === serverId
+        (p) =>
+          p._id === serverId ||
+          p.id === serverId ||
+          (Boolean(p.clientTempId) &&
+            p.title === serverPrompt.title &&
+            p.body === serverPrompt.body)
       )
 
       if (existingIndex !== -1) {
@@ -335,7 +382,8 @@ export async function reconcileSyncResult(
           ...prompts[existingIndex],
           ...serverPrompt,
           _id: serverId,
-          id: serverId
+          id: serverId,
+          clientTempId: undefined
         }
       } else {
         prompts.push({

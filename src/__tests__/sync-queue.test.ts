@@ -472,5 +472,66 @@ describe("Offline-First Sync Engine", () => {
       // Newer revision must still be in queue.updated!
       expect(queue.updated.some((u) => u.promptId === serverId)).toBe(true)
     })
+
+    it("promotes in-flight edits on a newly created prompt to queue.updated and queues in-flight deletions in queue.deletedIds", async () => {
+      const createdEdited = await enqueueCreatePrompt({
+        title: "Initial Draft",
+        body: "Initial Body",
+        clientTempId: "temp-edit-inflight"
+      })
+      const createdDeleted = await enqueueCreatePrompt({
+        title: "To Delete InFlight",
+        body: "Body",
+        clientTempId: "temp-delete-inflight"
+      })
+
+      const queueBefore = await getSyncQueue()
+      const sentPayload = {
+        created: queueBefore.created.map((c) => ({ ...c })),
+        updated: [],
+        deletedIds: []
+      }
+
+      // User edits temp-edit-inflight while create sync is in-flight
+      await enqueueUpdatePrompt({
+        clientTempId: createdEdited.clientTempId,
+        title: "Edited While In-Flight"
+      })
+
+      // User deletes temp-delete-inflight while create sync is in-flight
+      await enqueueDeletePrompt(createdDeleted.clientTempId!)
+
+      const syncResult: SyncPromptsResultDto = {
+        applied: {
+          created: [
+            {
+              clientTempId: "temp-edit-inflight",
+              serverId: "srv-edited-1",
+              createdAt: "2026-10-25T12:00:00.000Z",
+              updatedAt: "2026-10-25T12:00:00.000Z"
+            },
+            {
+              clientTempId: "temp-delete-inflight",
+              serverId: "srv-deleted-1",
+              createdAt: "2026-10-25T12:00:00.000Z",
+              updatedAt: "2026-10-25T12:00:00.000Z"
+            }
+          ],
+          updated: [],
+          deleted: []
+        },
+        serverChanges: { prompts: [], deletedIds: [] },
+        syncTimestamp: "2026-10-25T12:05:00.000Z"
+      }
+
+      await reconcileSyncResult(syncResult, sentPayload)
+
+      const queueAfter = await getSyncQueue()
+      expect(queueAfter.created).toHaveLength(0)
+      expect(
+        queueAfter.updated.find((u) => u.promptId === "srv-edited-1")?.title
+      ).toBe("Edited While In-Flight")
+      expect(queueAfter.deletedIds).toContain("srv-deleted-1")
+    })
   })
 })
