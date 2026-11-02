@@ -18,14 +18,8 @@ import { clearPromptsDB } from "~src/services/indexed-db"
 import { clearSyncQueue, saveStoredPrompts } from "~src/services/sync-storage"
 import { deleteUser } from "~src/user-api"
 import { logout } from "~src/utils/auth"
-import {
-  getTheme,
-  getThemePreference,
-  setThemePreference,
-  subscribeThemeChange,
-  type ThemeMode,
-  type ThemePreference
-} from "~src/utils/theme"
+import { useThemeStore } from "~src/stores"
+import type { ThemePreference } from "~src/utils/theme"
 
 import BackendBadge from "../BackendBadge/BackendBadge"
 import css from "./SettingsPage.module.scss"
@@ -43,10 +37,10 @@ export default function SettingsPage({
   onOpenAuth,
   onOpenTutorial
 }: SettingsPageProps) {
-  const [theme, setThemeState] = useState<ThemeMode>(() => getTheme())
-  const [themePreference, setThemePreferenceState] = useState<ThemePreference>(
-    () => getThemePreference()
-  )
+  const theme = useThemeStore((s) => s.mode)
+  const themePreference = useThemeStore((s) => s.preference)
+  const setPreference = useThemeStore((s) => s.setPreference)
+
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false)
   const [isDeletingAll, setIsDeletingAll] = useState(false)
@@ -67,14 +61,6 @@ export default function SettingsPage({
         clearTimeout(titleClickTimeoutRef.current)
       }
     }
-  }, [])
-
-  useEffect(() => {
-    setThemePreferenceState(getThemePreference())
-    return subscribeThemeChange((nextTheme) => {
-      setThemeState(nextTheme)
-      setThemePreferenceState(getThemePreference())
-    })
   }, [])
 
   const isDark = theme === "dark"
@@ -99,9 +85,7 @@ export default function SettingsPage({
   }
 
   const handleSelectPreference = (pref: ThemePreference) => {
-    setThemePreference(pref)
-    setThemePreferenceState(pref)
-    setThemeState(getTheme())
+    setPreference(pref)
   }
 
   const handleLogout = async () => {
