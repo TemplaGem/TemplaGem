@@ -13,14 +13,8 @@ import {
 
 import Btn from "~src/components/ui/Btn/Btn"
 import { logout } from "~src/utils/auth"
-import {
-  getTheme,
-  getThemePreference,
-  setThemePreference,
-  subscribeThemeChange,
-  type ThemeMode,
-  type ThemePreference
-} from "~src/utils/theme"
+import { useThemeStore } from "~src/stores"
+import type { ThemePreference } from "~src/utils/theme"
 
 import BackendBadge from "../BackendBadge/BackendBadge"
 import DeleteAllPromptsModal from "./DeleteAllPromptsModal"
@@ -44,10 +38,10 @@ export default function SettingsPage({
   onOpenTutorial,
   onPromptsChanged
 }: SettingsPageProps) {
-  const [theme, setThemeState] = useState<ThemeMode>(() => getTheme())
-  const [themePreference, setThemePreferenceState] = useState<ThemePreference>(
-    () => getThemePreference()
-  )
+  const theme = useThemeStore((s) => s.mode)
+  const themePreference = useThemeStore((s) => s.preference)
+  const setPreference = useThemeStore((s) => s.setPreference)
+
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false)
   const [isDeletingAll, setIsDeletingAll] = useState(false)
@@ -58,14 +52,6 @@ export default function SettingsPage({
 
   const { isTriggered: showBackendInfo, handleTriggerClick: handleTitleClick } =
     useEasterEgg(5, 1500)
-
-  useEffect(() => {
-    setThemePreferenceState(getThemePreference())
-    return subscribeThemeChange((nextTheme) => {
-      setThemeState(nextTheme)
-      setThemePreferenceState(getThemePreference())
-    })
-  }, [])
 
   const isDark = theme === "dark"
   const isOperationBusy = isLoggingOut || isDeletingAll || isDeletingUser
@@ -87,9 +73,7 @@ export default function SettingsPage({
   const isBusy = isOperationBusy || isExporting || isImporting
 
   const handleSelectPreference = (pref: ThemePreference) => {
-    setThemePreference(pref)
-    setThemePreferenceState(pref)
-    setThemeState(getTheme())
+    setPreference(pref)
   }
 
   const handleLogout = async () => {
