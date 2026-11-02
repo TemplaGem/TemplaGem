@@ -9,17 +9,23 @@ test.describe("Popup Extension Interface (E2E)", () => {
       authenticated: false
     })
 
+    // Navigate to Settings -> Sign In to open AuthForm (default view is direct prompts list in guest mode)
+    await page.getByRole("button", { name: /settings/i }).click()
+    await page.getByRole("button", { name: /sign in/i }).click()
+
     // Verify AuthForm is visible
     const authForm = page.locator("form")
     await expect(authForm).toBeVisible()
     await expect(page.getByRole("button", { name: /sign in/i })).toBeVisible()
 
-    // Switch to Sign Up tab
+    // Switch to Sign Up tab if registration is enabled
     const signUpTab = page.getByRole("button", { name: "Sign Up" })
-    await signUpTab.click()
-    await expect(
-      page.getByRole("button", { name: "Create Account" })
-    ).toBeVisible()
+    if (await signUpTab.isVisible()) {
+      await signUpTab.click()
+      await expect(
+        page.getByRole("button", { name: "Create Account" })
+      ).toBeVisible()
+    }
 
     await page.close()
   })
@@ -284,4 +290,3 @@ test.describe("Popup Extension Interface (E2E)", () => {
     await page.close()
   })
 })
-

@@ -12,11 +12,10 @@ import type { IPrompt } from "~src/types"
 import { GUEST_MODE_STORAGE_KEY } from "~src/utils/auth"
 import { resolvePromptIcon } from "~src/utils/prompt-icons"
 import {
-  getStoredSortOption,
-  setStoredSortOption,
   sortPrompts,
   type SortOption
 } from "~src/utils/prompt-sort"
+import { usePopupStore } from "~src/stores"
 
 import PromptCard from "../PromptCard/PromptCard"
 import PromptDetailsModal from "../PromptDetailsModal/PromptDetailsModal"
@@ -34,11 +33,18 @@ interface ListSectionProps {
 
 export default function ListSection({
   prompts: externalPrompts,
-  searchQuery = "",
+  searchQuery,
   selectedTag,
   onSelectTag,
   onClearFilters
 }: ListSectionProps) {
+  const storeSearchQuery = usePopupStore((s) => s.searchQuery)
+  const storeSelectedTag = usePopupStore((s) => s.selectedTag)
+  const setStoreSelectedTag = usePopupStore((s) => s.setSelectedTag)
+  const resetStoreFilters = usePopupStore((s) => s.resetFilters)
+  const sortOption = usePopupStore((s) => s.sortOption)
+  const setSortOption = usePopupStore((s) => s.setSortOption)
+
   const [prompts, setPrompts] = useState<IPrompt[]>(
     () => externalPrompts ?? getCachedPrompts() ?? []
   )
@@ -47,17 +53,17 @@ export default function ListSection({
   )
   const [selectedPrompt, setSelectedPrompt] = useState<IPrompt | null>(null)
   const [internalTag, setInternalTag] = useState<string | null>(null)
-  const [sortOption, setSortOption] = useState<SortOption>(() =>
-    getStoredSortOption()
-  )
 
   const handleSortChange = (newSort: SortOption) => {
     setSortOption(newSort)
-    setStoredSortOption(newSort)
   }
 
-  const activeTag = selectedTag !== undefined ? selectedTag : internalTag
-  const setActiveTag = onSelectTag ?? setInternalTag
+  const effectiveSearchQuery = searchQuery !== undefined ? searchQuery : storeSearchQuery
+  const activeTag = selectedTag !== undefined ? selectedTag : (storeSelectedTag ?? internalTag)
+  const setActiveTag = onSelectTag ?? ((tag: string | null) => {
+    setStoreSelectedTag(tag)
+    setInternalTag(tag)
+  })
 
   useEffect(() => {
     if (externalPrompts) {
@@ -171,7 +177,7 @@ export default function ListSection({
     setPrompts((prev) => prev.filter((item) => item._id !== deletedPromptId))
   }
 
-  const normalizedQuery = searchQuery.trim().toLowerCase()
+  const normalizedQuery = effectiveSearchQuery.trim().toLowerCase()
   const queryTokens = normalizedQuery
     ? normalizedQuery.split(/\s+/).filter(Boolean)
     : []
@@ -212,7 +218,11 @@ export default function ListSection({
 
   const handleResetFilters = () => {
     setActiveTag(null)
-    onClearFilters?.()
+    if (onClearFilters) {
+      onClearFilters()
+    } else {
+      resetStoreFilters()
+    }
   }
 
   return (

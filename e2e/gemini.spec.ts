@@ -66,11 +66,21 @@ test.describe("Gemini Page Content Script Integration (E2E)", () => {
       )
     ).toBeVisible()
 
-    // 2. Open extension popup, switch to Sign In tab, and sign in via AuthForm
+    // 2. Open extension popup, navigate to Settings -> Sign In, and sign in via AuthForm
     const popupPage = await openPopupPage(context, extensionId, {
       authenticated: false
     })
-    await popupPage.getByRole("button", { name: "Sign In" }).click()
+    await popupPage.getByRole("button", { name: /settings/i }).click()
+    await popupPage.getByRole("button", { name: /sign in/i }).click()
+
+    const signInTab = popupPage.getByRole("button", {
+      name: "Sign In",
+      exact: true
+    })
+    if (await signInTab.isVisible()) {
+      await signInTab.click()
+    }
+
     await popupPage.getByLabel("Email").fill("user@example.com")
     await popupPage
       .getByLabel("Password", { exact: true })
@@ -117,7 +127,7 @@ test.describe("Gemini Page Content Script Integration (E2E)", () => {
     const popupPage = await context.newPage()
     await popupPage.goto(`chrome-extension://${extensionId}/popup.html`)
     await popupPage.evaluate(
-      ({ access, refresh, prompts }) => {
+      async ({ access, refresh, prompts }) => {
         window.localStorage.clear()
         window.localStorage.setItem("templagem_onboarding_completed", "true")
         window.localStorage.setItem("prompthub_access_token", access)
@@ -126,6 +136,12 @@ test.describe("Gemini Page Content Script Integration (E2E)", () => {
           "prompthub_prompts_cache",
           JSON.stringify(prompts)
         )
+        const deleteReq = indexedDB.deleteDatabase("templagem_db")
+        await new Promise<void>((resolve) => {
+          deleteReq.onsuccess = () => resolve()
+          deleteReq.onerror = () => resolve()
+          deleteReq.onblocked = () => resolve()
+        })
         return new Promise<void>((resolve) => {
           chrome.storage.local.clear(() => resolve())
         })
@@ -154,9 +170,7 @@ test.describe("Gemini Page Content Script Integration (E2E)", () => {
     await expect(overlayDialog.getByText("Code Review Assistant")).toBeVisible({
       timeout: 10000
     })
-    await expect(
-      overlayDialog.getByText(/please sign in/i)
-    ).not.toBeVisible()
+    await expect(overlayDialog.getByText(/please sign in/i)).not.toBeVisible()
   })
 
   test("inserts prompt template, highlights variables, and supports Tab navigation", async ({

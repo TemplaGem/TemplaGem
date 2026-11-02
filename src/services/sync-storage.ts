@@ -78,7 +78,7 @@ export async function getSyncQueue(): Promise<SyncQueue> {
   if (typeof chrome !== "undefined" && chrome.storage?.local) {
     try {
       const stored = await chrome.storage.local.get(SYNC_QUEUE_STORAGE_KEY)
-      const raw = stored?.[SYNC_QUEUE_STORAGE_KEY]
+      const raw = stored?.[SYNC_QUEUE_STORAGE_KEY] as Record<string, unknown> | undefined
       if (raw && typeof raw === "object") {
         const queue: SyncQueue = {
           created: Array.isArray(raw.created) ? raw.created : [],
