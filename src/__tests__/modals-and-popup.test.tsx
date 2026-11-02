@@ -285,7 +285,9 @@ describe("PromptDetailsModal", () => {
     })
 
     // Test copy error handling and $oid prompt id branch
-    const clipboardSpy = vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(new Error("Clip error"))
+    const clipboardSpy = vi
+      .spyOn(navigator.clipboard, "writeText")
+      .mockRejectedValueOnce(new Error("Clip error"))
     const oidPrompt = {
       _id: { $oid: "65f1a2b3c4d5e6f7a8b9c0d1" } as unknown as string,
       title: "OID Prompt",
@@ -301,7 +303,9 @@ describe("PromptDetailsModal", () => {
     )
     const copyBtns = screen.getAllByRole("button", { name: /^copy$/i })
     await user.click(copyBtns[copyBtns.length - 1])
-    expect(await screen.findByText("Failed to copy prompt to clipboard")).toBeInTheDocument()
+    expect(
+      await screen.findByText("Failed to copy prompt to clipboard")
+    ).toBeInTheDocument()
     clipboardSpy.mockRestore()
     unmountOid()
   })
@@ -441,7 +445,9 @@ describe("ListSection & Popup Integration", () => {
 
     // Reopen and select Alphabetical (A → Z)
     await user.click(sortButton)
-    await user.click(screen.getByRole("button", { name: /alphabetical \(a → z\)/i }))
+    await user.click(
+      screen.getByRole("button", { name: /alphabetical \(a → z\)/i })
+    )
     const cardHeadings = screen.getAllByRole("heading", { level: 3 })
     expect(cardHeadings[0]).toHaveTextContent("Daily Planner")
     expect(cardHeadings[1]).toHaveTextContent("TypeScript Refactoring")
@@ -482,7 +488,12 @@ describe("ListSection & Popup Integration", () => {
         local: {
           get: vi.fn().mockResolvedValue({
             templagem_prompts_cache: [
-              { _id: "cached-list-1", title: "Cached List 1", body: "B", tags: [] }
+              {
+                _id: "cached-list-1",
+                title: "Cached List 1",
+                body: "B",
+                tags: []
+              }
             ]
           }),
           set: vi.fn().mockResolvedValue(undefined),
@@ -688,9 +699,14 @@ describe("ListSection & Popup Integration", () => {
     // Test onOpenTutorial prop if provided to SettingsPage
     const onOpenTutorial = vi.fn()
     const { unmount: unmountTutorialSettings } = render(
-      <SettingsPage onBack={vi.fn()} onOpenTutorial={onOpenTutorial} />
+      <SettingsPage
+        onBack={vi.fn()}
+        onOpenTutorial={onOpenTutorial}
+      />
     )
-    const tutorialBtns = screen.getAllByRole("button", { name: /replay onboarding guide/i })
+    const tutorialBtns = screen.getAllByRole("button", {
+      name: /replay onboarding guide/i
+    })
     await user.click(tutorialBtns[tutorialBtns.length - 1])
     expect(onOpenTutorial).toHaveBeenCalled()
     unmountTutorialSettings()
@@ -785,18 +801,28 @@ describe("ListSection & Popup Integration", () => {
 
     // Test sign in / register link click in SettingsPage when unauthenticated
     await user.click(screen.getByRole("button", { name: /settings/i }))
-    expect(screen.getByRole("heading", { name: "Settings" })).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "Settings" })
+    ).toBeInTheDocument()
 
     // Test onOpenAuth callback in SettingsPage
     const openAuthBtn = screen.getByRole("button", { name: /sign in/i })
     await user.click(openAuthBtn)
-    expect(screen.queryByRole("heading", { name: "Settings" })).not.toBeInTheDocument()
-    expect(screen.getByRole("button", { name: /work locally without account/i })).toBeInTheDocument()
+    expect(
+      screen.queryByRole("heading", { name: "Settings" })
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: /work locally without account/i })
+    ).toBeInTheDocument()
 
     // Click Continue Offline to return to prompts view
-    const offlineBtn = screen.getByRole("button", { name: /work locally without account/i })
+    const offlineBtn = screen.getByRole("button", {
+      name: /work locally without account/i
+    })
     await user.click(offlineBtn)
-    expect(screen.getByRole("button", { name: /create new prompt/i })).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: /create new prompt/i })
+    ).toBeInTheDocument()
 
     unmount()
     vi.unstubAllGlobals()
