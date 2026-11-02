@@ -139,7 +139,6 @@ export default function CreatePromptModal({
         await saveStoredPrompts([newPrompt, ...existing])
       }
       await setPromptIcon(title.trim(), iconToSave)
-      invalidatePromptsCache()
       resetForm()
       onCreated?.()
       onClose()

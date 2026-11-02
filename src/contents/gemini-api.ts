@@ -5,11 +5,14 @@ import {
 import {
   fetchPrompts,
   LEGACY_PROMPTS_CACHE_STORAGE_KEY,
-  PROMPTS_CACHE_STORAGE_KEY
+  PROMPTS_CACHE_STORAGE_KEY,
+  setCachedPrompts
 } from "../prompts-api"
+import { getStoredPrompts } from "../services/sync-storage"
 import type { IPrompt } from "../types"
 import {
   ACCESS_TOKEN_STORAGE_KEY,
+  GUEST_MODE_STORAGE_KEY,
   LEGACY_ACCESS_TOKEN_STORAGE_KEY,
   LEGACY_REFRESH_TOKEN_STORAGE_KEY,
   REFRESH_TOKEN_STORAGE_KEY,
@@ -53,7 +56,8 @@ export async function loadPromptsForContentScript(
       LEGACY_REFRESH_TOKEN_STORAGE_KEY,
       PROMPTS_CACHE_STORAGE_KEY,
       LEGACY_PROMPTS_CACHE_STORAGE_KEY,
-      THEME_STORAGE_KEY
+      THEME_STORAGE_KEY,
+      GUEST_MODE_STORAGE_KEY
     ])
     const rawRefresh =
       stored[REFRESH_TOKEN_STORAGE_KEY] ??
@@ -81,10 +85,24 @@ export async function loadPromptsForContentScript(
       stored[THEME_STORAGE_KEY] === "system"
         ? (stored[THEME_STORAGE_KEY] as ThemeMode | ThemePreference)
         : undefined
+    const isGuestMode = Boolean(
+      stored[GUEST_MODE_STORAGE_KEY] === true ||
+      stored[GUEST_MODE_STORAGE_KEY] === "true"
+    )
+
     if (!forceRefresh && cachedPrompts !== undefined) {
       return {
         ok: true,
         prompts: cachedPrompts,
+        isAuthenticated: true,
+        theme: storedTheme
+      }
+    }
+
+    if (isGuestMode) {
+      return {
+        ok: true,
+        prompts: cachedPrompts ?? [],
         isAuthenticated: true,
         theme: storedTheme
       }
@@ -99,7 +117,7 @@ export async function loadPromptsForContentScript(
     return {
       ok: true,
       prompts: cachedPrompts,
-      isAuthenticated: cachedPrompts.length > 0,
+      isAuthenticated: true,
       theme: storedTheme
     }
   }

@@ -1,14 +1,17 @@
 import {
   fetchPrompts,
   LEGACY_PROMPTS_CACHE_STORAGE_KEY,
-  PROMPTS_CACHE_STORAGE_KEY
+  PROMPTS_CACHE_STORAGE_KEY,
+  setCachedPrompts
 } from "./prompts-api"
 import { ManifestService } from "./services/manifest/manifest-service"
 import type { PlatformRulesManifest } from "./services/manifest/types"
+import { getStoredPrompts } from "./services/sync-storage"
 import { syncPrompts, type SyncExecutionResult } from "./services/sync.service"
 import type { IPrompt } from "./types"
 import {
   ACCESS_TOKEN_STORAGE_KEY,
+  GUEST_MODE_STORAGE_KEY,
   LEGACY_ACCESS_TOKEN_STORAGE_KEY,
   LEGACY_REFRESH_TOKEN_STORAGE_KEY,
   REFRESH_TOKEN_STORAGE_KEY,
@@ -79,6 +82,7 @@ export async function handleGetPromptsMessage(
   let storedRefreshToken: string | null = null
   let storedCache: IPrompt[] | null = null
   let storedTheme: ThemeMode | ThemePreference | undefined
+  let isGuestMode = false
 
   if (typeof chrome !== "undefined" && chrome.storage?.local) {
     const data = await chrome.storage.local.get([
@@ -88,7 +92,8 @@ export async function handleGetPromptsMessage(
       LEGACY_REFRESH_TOKEN_STORAGE_KEY,
       PROMPTS_CACHE_STORAGE_KEY,
       LEGACY_PROMPTS_CACHE_STORAGE_KEY,
-      THEME_STORAGE_KEY
+      THEME_STORAGE_KEY,
+      GUEST_MODE_STORAGE_KEY
     ])
     const rawAccess =
       data[ACCESS_TOKEN_STORAGE_KEY] ?? data[LEGACY_ACCESS_TOKEN_STORAGE_KEY]
@@ -112,6 +117,10 @@ export async function handleGetPromptsMessage(
     ) {
       storedTheme = data[THEME_STORAGE_KEY]
     }
+    isGuestMode = Boolean(
+      data[GUEST_MODE_STORAGE_KEY] === true ||
+      data[GUEST_MODE_STORAGE_KEY] === "true"
+    )
   }
 
   if (storedRefreshToken) {
@@ -124,7 +133,8 @@ export async function handleGetPromptsMessage(
   const isAuthenticated = Boolean(
     storedAccessToken ||
       storedRefreshToken ||
-      (storedCache && storedCache.length > 0)
+      isGuestMode ||
+      (storedCache !== null && storedCache.length > 0)
   )
 
   if (!isAuthenticated) {
@@ -132,6 +142,28 @@ export async function handleGetPromptsMessage(
       ok: true,
       prompts: [],
       isAuthenticated: false,
+      theme: storedTheme
+    }
+  }
+
+  // 1. Local / Guest Mode: If not authenticated with server, serve local stored prompts
+  if (!storedAccessToken && !storedRefreshToken) {
+    if (storedCache === null || storedCache.length === 0) {
+      try {
+        const stored = await getStoredPrompts()
+        if (Array.isArray(stored)) {
+          storedCache = stored
+          setCachedPrompts(stored)
+        }
+      } catch {
+        // fallback
+      }
+    }
+
+    return {
+      ok: true,
+      prompts: storedCache ?? [],
+      isAuthenticated: true,
       theme: storedTheme
     }
   }
@@ -161,7 +193,7 @@ export async function handleGetPromptsMessage(
     return {
       ok: false,
       prompts: storedCache ?? [],
-      isAuthenticated,
+      isAuthenticated: Boolean(storedAccessToken || storedRefreshToken),
       theme: storedTheme,
       error: error instanceof Error ? error.message : "Failed to load prompts"
     }
