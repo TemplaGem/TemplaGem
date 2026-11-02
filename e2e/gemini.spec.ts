@@ -71,7 +71,7 @@ test.describe("Gemini Page Content Script Integration (E2E)", () => {
       authenticated: false
     })
     await popupPage.getByRole("button", { name: /settings/i }).click()
-    await popupPage.getByRole("button", { name: /^sign in$/i }).click()
+    await popupPage.getByRole("button", { name: /sign in/i }).click()
 
     const signInTab = popupPage.getByRole("button", {
       name: "Sign In",

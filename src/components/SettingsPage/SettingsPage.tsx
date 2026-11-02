@@ -1,7 +1,6 @@
-import React, { useEffect, useRef, useState } from "react"
+import React, { useEffect, useState } from "react"
 import {
   MdArrowBack,
-  MdClose,
   MdDarkMode,
   MdDeleteForever,
   MdFileDownload,
@@ -9,36 +8,20 @@ import {
   MdLightMode,
   MdLogout,
   MdPersonRemove,
-  MdPlayCircleOutline,
-  MdWarningAmber
+  MdPlayCircleOutline
 } from "react-icons/md"
-import * as z from "zod"
 
 import Btn from "~src/components/ui/Btn/Btn"
-import { deleteAllPrompts, invalidatePromptsCache } from "~src/prompts-api"
-import {
-  downloadPromptsFile,
-  importPromptsFromJson
-} from "~src/services/import-export.service"
-import { clearPromptsDB } from "~src/services/indexed-db"
-import {
-  clearSyncQueue,
-  getStoredPrompts,
-  saveStoredPrompts
-} from "~src/services/sync-storage"
-import { deleteUser } from "~src/user-api"
 import { logout } from "~src/utils/auth"
-import {
-  getTheme,
-  getThemePreference,
-  setThemePreference,
-  subscribeThemeChange,
-  type ThemeMode,
-  type ThemePreference
-} from "~src/utils/theme"
+import { useThemeStore } from "~src/stores"
+import type { ThemePreference } from "~src/utils/theme"
 
 import BackendBadge from "../BackendBadge/BackendBadge"
+import DeleteAllPromptsModal from "./DeleteAllPromptsModal"
+import DeleteUserModal from "./DeleteUserModal"
 import css from "./SettingsPage.module.scss"
+import { useEasterEgg } from "./useEasterEgg"
+import { useJsonImportExport } from "./useJsonImportExport"
 
 interface SettingsPageProps {
   onBack: () => void
@@ -55,138 +38,42 @@ export default function SettingsPage({
   onOpenTutorial,
   onPromptsChanged
 }: SettingsPageProps) {
-  const [theme, setThemeState] = useState<ThemeMode>(() => getTheme())
-  const [themePreference, setThemePreferenceState] = useState<ThemePreference>(
-    () => getThemePreference()
-  )
+  const theme = useThemeStore((s) => s.mode)
+  const themePreference = useThemeStore((s) => s.preference)
+  const setPreference = useThemeStore((s) => s.setPreference)
+
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false)
   const [isDeletingAll, setIsDeletingAll] = useState(false)
-  const [deleteAllError, setDeleteAllError] = useState<string | null>(null)
   const [deleteAllSuccess, setDeleteAllSuccess] = useState<string | null>(null)
 
   const [isDeleteUserModalOpen, setIsDeleteUserModalOpen] = useState(false)
-  const [deleteUserPassword, setDeleteUserPassword] = useState("")
   const [isDeletingUser, setIsDeletingUser] = useState(false)
-  const [deleteUserError, setDeleteUserError] = useState<string | null>(null)
-  const [showBackendInfo, setShowBackendInfo] = useState(false)
-  const [isExporting, setIsExporting] = useState(false)
-  const [isImporting, setIsImporting] = useState(false)
-  const [dataSuccess, setDataSuccess] = useState<string | null>(null)
-  const [dataError, setDataError] = useState<string | null>(null)
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
-  const titleClickCountRef = useRef(0)
-  const titleClickTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null
-  )
 
-  useEffect(() => {
-    return () => {
-      if (titleClickTimeoutRef.current) {
-        clearTimeout(titleClickTimeoutRef.current)
-      }
-    }
-  }, [])
-
-  useEffect(() => {
-    setThemePreferenceState(getThemePreference())
-    return subscribeThemeChange((nextTheme) => {
-      setThemeState(nextTheme)
-      setThemePreferenceState(getThemePreference())
-    })
-  }, [])
+  const { isTriggered: showBackendInfo, handleTriggerClick: handleTitleClick } =
+    useEasterEgg(5, 1500)
 
   const isDark = theme === "dark"
-  const isBusy =
-    isLoggingOut ||
-    isDeletingAll ||
-    isDeletingUser ||
-    isExporting ||
-    isImporting
+  const isOperationBusy = isLoggingOut || isDeletingAll || isDeletingUser
 
-  const handleExport = async () => {
-    if (isBusy) return
-    setDataError(null)
-    setDataSuccess(null)
-    setIsExporting(true)
-    try {
-      const prompts = await getStoredPrompts()
-      if (!prompts || prompts.length === 0) {
-        setDataError("No prompts available to export.")
-        return
-      }
-      downloadPromptsFile(prompts)
-      setDataSuccess(`Successfully exported ${prompts.length} prompt(s).`)
-    } catch (err) {
-      setDataError(
-        err instanceof Error ? err.message : "Failed to export prompts"
-      )
-    } finally {
-      setIsExporting(false)
-    }
-  }
+  const {
+    isExporting,
+    isImporting,
+    dataSuccess,
+    dataError,
+    fileInputRef,
+    handleExport,
+    handleImportClick,
+    handleFileChange
+  } = useJsonImportExport({
+    isBusy: isOperationBusy,
+    onPromptsChanged
+  })
 
-  const handleImportClick = () => {
-    if (isBusy) return
-    setDataError(null)
-    setDataSuccess(null)
-    fileInputRef.current?.click()
-  }
-
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-
-    setDataError(null)
-    setDataSuccess(null)
-    setIsImporting(true)
-    try {
-      const text = await file.text()
-      const result = await importPromptsFromJson(text)
-      if (result.skippedCount > 0) {
-        setDataSuccess(
-          `Successfully imported ${result.importedCount} prompt(s) (${result.skippedCount} skipped due to invalid format).`
-        )
-      } else {
-        setDataSuccess(
-          `Successfully imported ${result.importedCount} prompt(s).`
-        )
-      }
-      onPromptsChanged?.()
-    } catch (err) {
-      setDataError(
-        err instanceof Error ? err.message : "Failed to import prompts"
-      )
-    } finally {
-      setIsImporting(false)
-      if (fileInputRef.current) {
-        fileInputRef.current.value = ""
-      }
-    }
-  }
-
-  const handleTitleClick = () => {
-    if (showBackendInfo) return
-
-    if (titleClickTimeoutRef.current) {
-      clearTimeout(titleClickTimeoutRef.current)
-    }
-
-    titleClickCountRef.current += 1
-    if (titleClickCountRef.current >= 5) {
-      setShowBackendInfo(true)
-      titleClickCountRef.current = 0
-    } else {
-      titleClickTimeoutRef.current = setTimeout(() => {
-        titleClickCountRef.current = 0
-      }, 1500)
-    }
-  }
+  const isBusy = isOperationBusy || isExporting || isImporting
 
   const handleSelectPreference = (pref: ThemePreference) => {
-    setThemePreference(pref)
-    setThemePreferenceState(pref)
-    setThemeState(getTheme())
+    setPreference(pref)
   }
 
   const handleLogout = async () => {
@@ -197,77 +84,6 @@ export default function SettingsPage({
       onBack()
     } finally {
       setIsLoggingOut(false)
-    }
-  }
-
-  const openConfirmDeleteAllModal = () => {
-    setDeleteAllError(null)
-    setDeleteAllSuccess(null)
-    setIsConfirmModalOpen(true)
-  }
-
-  const closeConfirmDeleteAllModal = () => {
-    if (isDeletingAll) return
-    setDeleteAllError(null)
-    setIsConfirmModalOpen(false)
-  }
-
-  const handleConfirmDeleteAll = async () => {
-    if (isDeletingAll) return
-    setDeleteAllError(null)
-    setIsDeletingAll(true)
-    try {
-      await deleteAllPrompts()
-      await clearPromptsDB().catch(() => null)
-      await clearSyncQueue().catch(() => null)
-      await saveStoredPrompts([]).catch(() => null)
-      invalidatePromptsCache()
-      setIsConfirmModalOpen(false)
-      setDeleteAllSuccess("All prompts have been deleted.")
-    } catch (err) {
-      setDeleteAllError(
-        err instanceof Error ? err.message : "Failed to delete all prompts"
-      )
-    } finally {
-      setIsDeletingAll(false)
-    }
-  }
-
-  const openConfirmDeleteUserModal = () => {
-    setDeleteUserPassword("")
-    setDeleteUserError(null)
-    setIsDeleteUserModalOpen(true)
-  }
-
-  const closeConfirmDeleteUserModal = () => {
-    if (isDeletingUser) return
-    setDeleteUserPassword("")
-    setDeleteUserError(null)
-    setIsDeleteUserModalOpen(false)
-  }
-
-  const handleConfirmDeleteUser = async (e?: React.FormEvent) => {
-    e?.preventDefault()
-    if (isDeletingUser) return
-    setDeleteUserError(null)
-    setIsDeletingUser(true)
-    try {
-      await deleteUser({ password: deleteUserPassword })
-      await clearPromptsDB().catch(() => null)
-      await clearSyncQueue().catch(() => null)
-      invalidatePromptsCache()
-      setIsDeleteUserModalOpen(false)
-      onBack()
-    } catch (err) {
-      if (err instanceof z.ZodError) {
-        setDeleteUserError(err.issues[0]?.message || "Invalid password")
-      } else {
-        setDeleteUserError(
-          err instanceof Error ? err.message : "Failed to delete account"
-        )
-      }
-    } finally {
-      setIsDeletingUser(false)
     }
   }
 
@@ -457,7 +273,7 @@ export default function SettingsPage({
             <button
               type="button"
               className={css.deleteAllBtn}
-              onClick={openConfirmDeleteAllModal}
+              onClick={() => setIsConfirmModalOpen(true)}
               disabled={isBusy}>
               <MdDeleteForever size={17} />
               <span>Delete all prompts</span>
@@ -465,7 +281,7 @@ export default function SettingsPage({
             <button
               type="button"
               className={css.deleteAllBtn}
-              onClick={openConfirmDeleteUserModal}
+              onClick={() => setIsDeleteUserModalOpen(true)}
               disabled={isBusy}>
               <MdPersonRemove size={17} />
               <span>Delete account</span>
@@ -486,154 +302,19 @@ export default function SettingsPage({
         </>
       )}
 
-      {isConfirmModalOpen && (
-        <div
-          className={css.modalOverlay}
-          onClick={closeConfirmDeleteAllModal}>
-          <div
-            className={css.confirmModal}
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-all-modal-title">
-            <div className={css.confirmModalHeader}>
-              <div className={css.confirmTitleGroup}>
-                <div className={css.warningIconWrapper}>
-                  <MdWarningAmber size={20} />
-                </div>
-                <h3
-                  id="delete-all-modal-title"
-                  className={css.confirmModalTitle}>
-                  Delete all prompts?
-                </h3>
-              </div>
-              <button
-                type="button"
-                className={css.closeModalBtn}
-                onClick={closeConfirmDeleteAllModal}
-                disabled={isDeletingAll}
-                aria-label="Close confirmation modal">
-                <MdClose size={16} />
-              </button>
-            </div>
+      <DeleteAllPromptsModal
+        isOpen={isConfirmModalOpen}
+        onClose={() => setIsConfirmModalOpen(false)}
+        onSuccess={(msg) => setDeleteAllSuccess(msg)}
+        onBusyChange={setIsDeletingAll}
+      />
 
-            <p className={css.confirmModalText}>
-              Are you sure you want to delete all your prompts? This action is
-              permanent and cannot be undone.
-            </p>
-
-            {deleteAllError && (
-              <div className={css.errorBox}>{deleteAllError}</div>
-            )}
-
-            <div className={css.confirmModalActions}>
-              <Btn
-                type="button"
-                styleType="secondary"
-                className={css.modalActionBtn}
-                onClick={closeConfirmDeleteAllModal}
-                disabled={isDeletingAll}>
-                <MdClose size={15} />
-                <span>Cancel</span>
-              </Btn>
-              <button
-                type="button"
-                className={css.confirmDeleteBtn}
-                onClick={() => void handleConfirmDeleteAll()}
-                disabled={isDeletingAll}>
-                <MdDeleteForever size={17} />
-                <span>
-                  {isDeletingAll ? "Deleting..." : "Confirm delete all"}
-                </span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {isDeleteUserModalOpen && (
-        <div
-          className={css.modalOverlay}
-          onClick={closeConfirmDeleteUserModal}>
-          <form
-            className={css.confirmModal}
-            onClick={(e) => e.stopPropagation()}
-            onSubmit={(e) => void handleConfirmDeleteUser(e)}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-user-modal-title"
-            noValidate>
-            <div className={css.confirmModalHeader}>
-              <div className={css.confirmTitleGroup}>
-                <div className={css.warningIconWrapper}>
-                  <MdPersonRemove size={20} />
-                </div>
-                <h3
-                  id="delete-user-modal-title"
-                  className={css.confirmModalTitle}>
-                  Delete account?
-                </h3>
-              </div>
-              <button
-                type="button"
-                className={css.closeModalBtn}
-                onClick={closeConfirmDeleteUserModal}
-                disabled={isDeletingUser}
-                aria-label="Close delete account modal">
-                <MdClose size={16} />
-              </button>
-            </div>
-
-            <p className={css.confirmModalText}>
-              Enter your password to permanently delete your account and all
-              associated prompts. This action cannot be undone.
-            </p>
-
-            <div className={css.fieldGroup}>
-              <label
-                htmlFor="delete-user-password"
-                className={css.fieldLabel}>
-                Password
-              </label>
-              <input
-                id="delete-user-password"
-                type="password"
-                className={css.passwordInput}
-                value={deleteUserPassword}
-                onChange={(e) => setDeleteUserPassword(e.target.value)}
-                placeholder="Enter your password"
-                disabled={isDeletingUser}
-                autoFocus
-              />
-            </div>
-
-            {deleteUserError && (
-              <div className={css.errorBox}>{deleteUserError}</div>
-            )}
-
-            <div className={css.confirmModalActions}>
-              <Btn
-                type="button"
-                styleType="secondary"
-                className={css.modalActionBtn}
-                onClick={closeConfirmDeleteUserModal}
-                disabled={isDeletingUser}>
-                <MdClose size={15} />
-                <span>Cancel</span>
-              </Btn>
-              <button
-                type="submit"
-                className={css.confirmDeleteBtn}
-                disabled={isDeletingUser}>
-                <MdPersonRemove size={17} />
-                <span>
-                  {isDeletingUser ? "Deleting..." : "Confirm delete account"}
-                </span>
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      <DeleteUserModal
+        isOpen={isDeleteUserModalOpen}
+        onClose={() => setIsDeleteUserModalOpen(false)}
+        onAccountDeleted={onBack}
+        onBusyChange={setIsDeletingUser}
+      />
     </section>
   )
 }

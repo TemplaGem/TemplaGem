@@ -26,7 +26,10 @@ function resolveTheme(preference: ThemePreference): ThemeMode {
 }
 
 function syncThemeToChromeStorage(preference: ThemePreference): void {
-  if (typeof chrome !== "undefined" && chrome.storage?.local) {
+  if (
+    typeof chrome !== "undefined" &&
+    typeof chrome.storage?.local?.set === "function"
+  ) {
     void chrome.storage.local.set({ [THEME_STORAGE_KEY]: preference })
   }
 }
