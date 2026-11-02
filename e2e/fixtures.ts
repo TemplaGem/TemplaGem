@@ -80,58 +80,67 @@ export const test = base.extend<{
     })
 
     // Route backend API requests so tests execute 100% hermetically and instantly
-    await context.route("http://localhost:4300/**", async (route) => {
-      const url = route.request().url()
-      if (url.includes("/api/v1/platforms/manifest")) {
-        await route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify(defaultManifestJson)
-        })
-        return
-      }
-
-      if (url.includes("/api/auth/login")) {
-        await route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify({
-            accessToken: makeJwt(3600),
-            refreshToken: makeJwt(7200)
+    await context.route(
+      (url) =>
+        url.href.includes("/api/") ||
+        url.hostname === "localhost" ||
+        url.hostname === "176.138.97.78",
+      async (route) => {
+        const url = route.request().url()
+        if (url.includes("/api/v1/platforms/manifest")) {
+          await route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify(defaultManifestJson)
           })
-        })
-        return
-      }
+          return
+        }
 
-      if (
-        url.includes("/api/prompts/create") ||
-        url.includes("/api/prompts/delete") ||
-        url.includes("/api/prompts/update") ||
-        url.includes("/api/prompts/change")
-      ) {
+        if (
+          url.includes("/api/auth/login") ||
+          url.includes("/api/auth/refresh")
+        ) {
+          await route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({
+              accessToken: makeJwt(3600),
+              refreshToken: makeJwt(7200)
+            })
+          })
+          return
+        }
+
+        if (
+          url.includes("/api/prompts/create") ||
+          url.includes("/api/prompts/delete") ||
+          url.includes("/api/prompts/update") ||
+          url.includes("/api/prompts/change")
+        ) {
+          await route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({ message: "Success" })
+          })
+          return
+        }
+
+        if (url.includes("/api/prompts")) {
+          await route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify(DEFAULT_MOCK_PROMPTS)
+          })
+          return
+        }
+
         await route.fulfill({
           status: 200,
           contentType: "application/json",
-          body: JSON.stringify({ message: "Success" })
+          body: JSON.stringify({})
         })
-        return
       }
-
-      if (url.includes("/api/prompts")) {
-        await route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify(DEFAULT_MOCK_PROMPTS)
-        })
-        return
-      }
-
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({})
-      })
-    })
+    )
 
     await use(context)
     await context.close()
