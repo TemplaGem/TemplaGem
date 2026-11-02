@@ -4,6 +4,8 @@ import {
   MdClose,
   MdDarkMode,
   MdDeleteForever,
+  MdFileDownload,
+  MdFileUpload,
   MdLightMode,
   MdLogout,
   MdPersonRemove,
@@ -14,8 +16,16 @@ import * as z from "zod"
 
 import Btn from "~src/components/ui/Btn/Btn"
 import { deleteAllPrompts, invalidatePromptsCache } from "~src/prompts-api"
+import {
+  downloadPromptsFile,
+  importPromptsFromJson
+} from "~src/services/import-export.service"
 import { clearPromptsDB } from "~src/services/indexed-db"
-import { clearSyncQueue, saveStoredPrompts } from "~src/services/sync-storage"
+import {
+  clearSyncQueue,
+  getStoredPrompts,
+  saveStoredPrompts
+} from "~src/services/sync-storage"
 import { deleteUser } from "~src/user-api"
 import { logout } from "~src/utils/auth"
 import { useThemeStore } from "~src/stores"
@@ -29,13 +39,15 @@ interface SettingsPageProps {
   isAuthenticated?: boolean
   onOpenAuth?: () => void
   onOpenTutorial?: () => void
+  onPromptsChanged?: () => void
 }
 
 export default function SettingsPage({
   onBack,
   isAuthenticated = false,
   onOpenAuth,
-  onOpenTutorial
+  onOpenTutorial,
+  onPromptsChanged
 }: SettingsPageProps) {
   const theme = useThemeStore((s) => s.mode)
   const themePreference = useThemeStore((s) => s.preference)
@@ -52,8 +64,15 @@ export default function SettingsPage({
   const [isDeletingUser, setIsDeletingUser] = useState(false)
   const [deleteUserError, setDeleteUserError] = useState<string | null>(null)
   const [showBackendInfo, setShowBackendInfo] = useState(false)
+  const [isExporting, setIsExporting] = useState(false)
+  const [isImporting, setIsImporting] = useState(false)
+  const [dataSuccess, setDataSuccess] = useState<string | null>(null)
+  const [dataError, setDataError] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
   const titleClickCountRef = useRef(0)
-  const titleClickTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const titleClickTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  )
 
   useEffect(() => {
     return () => {
@@ -64,7 +83,73 @@ export default function SettingsPage({
   }, [])
 
   const isDark = theme === "dark"
-  const isBusy = isLoggingOut || isDeletingAll || isDeletingUser
+  const isBusy =
+    isLoggingOut ||
+    isDeletingAll ||
+    isDeletingUser ||
+    isExporting ||
+    isImporting
+
+  const handleExport = async () => {
+    if (isBusy) return
+    setDataError(null)
+    setDataSuccess(null)
+    setIsExporting(true)
+    try {
+      const prompts = await getStoredPrompts()
+      if (!prompts || prompts.length === 0) {
+        setDataError("No prompts available to export.")
+        return
+      }
+      downloadPromptsFile(prompts)
+      setDataSuccess(`Successfully exported ${prompts.length} prompt(s).`)
+    } catch (err) {
+      setDataError(
+        err instanceof Error ? err.message : "Failed to export prompts"
+      )
+    } finally {
+      setIsExporting(false)
+    }
+  }
+
+  const handleImportClick = () => {
+    if (isBusy) return
+    setDataError(null)
+    setDataSuccess(null)
+    fileInputRef.current?.click()
+  }
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    setDataError(null)
+    setDataSuccess(null)
+    setIsImporting(true)
+    try {
+      const text = await file.text()
+      const result = await importPromptsFromJson(text)
+      if (result.skippedCount > 0) {
+        setDataSuccess(
+          `Successfully imported ${result.importedCount} prompt(s) (${result.skippedCount} skipped due to invalid format).`
+        )
+      } else {
+        setDataSuccess(
+          `Successfully imported ${result.importedCount} prompt(s).`
+        )
+      }
+      onPromptsChanged?.()
+    } catch (err) {
+      setDataError(
+        err instanceof Error ? err.message : "Failed to import prompts"
+      )
+    } finally {
+      setIsImporting(false)
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ""
+      }
+    }
+  }
 
   const handleTitleClick = () => {
     if (showBackendInfo) return
@@ -275,6 +360,56 @@ export default function SettingsPage({
         </div>
       )}
 
+      <div className={css.card}>
+        <span className={css.sectionLabel}>Data & Backup</span>
+        {dataSuccess && <div className={css.successBox}>{dataSuccess}</div>}
+        {dataError && <div className={css.errorBox}>{dataError}</div>}
+        <div className={css.settingRow}>
+          <div className={css.settingTextGroup}>
+            <span className={css.settingTitle}>Export Prompts</span>
+            <span className={css.settingSubtitle}>
+              Download all prompts as a JSON file
+            </span>
+          </div>
+          <Btn
+            type="button"
+            styleType="secondary"
+            onClick={handleExport}
+            disabled={isBusy}
+            aria-label="Export prompts to JSON">
+            <MdFileDownload size={16} />
+            <span>{isExporting ? "Exporting..." : "Export JSON"}</span>
+          </Btn>
+        </div>
+
+        <div className={css.settingRow}>
+          <div className={css.settingTextGroup}>
+            <span className={css.settingTitle}>Import Prompts</span>
+            <span className={css.settingSubtitle}>
+              Load prompts from a JSON backup file
+            </span>
+          </div>
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleFileChange}
+            accept=".json,application/json"
+            style={{ display: "none" }}
+            aria-label="Upload JSON file"
+            data-testid="import-json-file-input"
+          />
+          <Btn
+            type="button"
+            styleType="secondary"
+            onClick={handleImportClick}
+            disabled={isBusy}
+            aria-label="Import prompts from JSON">
+            <MdFileUpload size={16} />
+            <span>{isImporting ? "Importing..." : "Import JSON"}</span>
+          </Btn>
+        </div>
+      </div>
+
       {!isAuthenticated && onOpenAuth && (
         <div className={css.card}>
           <span className={css.sectionLabel}>Account</span>
@@ -282,7 +417,7 @@ export default function SettingsPage({
             <div className={css.settingTextGroup}>
               <span className={css.settingTitle}>Offline Mode</span>
               <span className={css.settingSubtitle}>
-                Prompts are saved locally. Sign in or register to enable cloud sync.
+                Prompts are saved locally. Sign in to enable cloud sync.
               </span>
             </div>
             <Btn
@@ -290,7 +425,7 @@ export default function SettingsPage({
               styleType="primary"
               onClick={onOpenAuth}
               className={css.modalActionBtn}>
-              Sign In / Register
+              Sign In
             </Btn>
           </div>
         </div>
