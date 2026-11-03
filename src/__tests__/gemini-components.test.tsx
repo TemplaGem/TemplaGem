@@ -240,7 +240,7 @@ describe("Gemini decomposed components & hooks", () => {
 
       expect(screen.getByText("Helper Prompt")).toBeInTheDocument()
       expect(screen.getByText("#guide")).toBeInTheDocument()
-      expect(screen.getByText("#helper")).toBeInTheDocument()
+      expect(screen.getByText("+1")).toBeInTheDocument()
 
       const btn = screen.getByRole("button")
       fireEvent.click(btn)
@@ -248,6 +248,31 @@ describe("Gemini decomposed components & hooks", () => {
 
       fireEvent.mouseEnter(btn)
       expect(onMouseEnter).toHaveBeenCalledTimes(1)
+    })
+
+    it("limits visible tags to 1 and shows a +N counter for overflowing tags", () => {
+      const mockManyTags: IPrompt = {
+        _id: "test-many-tags",
+        title: "Prompt with Many Tags",
+        body: "Test body",
+        tags: ["tag1", "tag2", "tag3", "tag4", "tag5"]
+      }
+
+      render(
+        <GeminiPromptItem
+          prompt={mockManyTags}
+          isSelected={false}
+          onSelect={vi.fn()}
+          onMouseEnter={vi.fn()}
+        />
+      )
+
+      expect(screen.getByText("#tag1")).toBeInTheDocument()
+      expect(screen.queryByText("#tag2")).not.toBeInTheDocument()
+      expect(screen.queryByText("#tag3")).not.toBeInTheDocument()
+      expect(screen.queryByText("#tag4")).not.toBeInTheDocument()
+      expect(screen.queryByText("#tag5")).not.toBeInTheDocument()
+      expect(screen.getByText("+4")).toBeInTheDocument()
     })
 
     it("renders list and delegates selection and hover", () => {

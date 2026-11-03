@@ -37,14 +37,15 @@ export const GeminiPromptItem: React.FC<GeminiPromptItemProps> = ({
         <div className={css.promptHeader}>
           <span className={css.promptTitle}>{prompt.title}</span>
           {prompt.tags && prompt.tags.length > 0 && (
-            <div className={css.tagRow}>
-              {prompt.tags.map((tag) => (
-                <span
-                  key={tag}
-                  className={css.tagBadge}>
-                  #{tag}
+            <div
+              className={css.tagRow}
+              title={prompt.tags.map((tag) => `#${tag}`).join(" ")}>
+              <span className={css.tagBadge}>#{prompt.tags[0]}</span>
+              {prompt.tags.length > 1 && (
+                <span className={css.tagBadgeMore}>
+                  +{prompt.tags.length - 1}
                 </span>
-              ))}
+              )}
             </div>
           )}
         </div>
