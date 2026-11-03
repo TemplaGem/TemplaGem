@@ -5,6 +5,7 @@ import type { GetPromptsResponse } from "../../background"
 import { PROMPTS_CACHE_STORAGE_KEY } from "../../prompts-api"
 import {
   ACCESS_TOKEN_STORAGE_KEY,
+  GUEST_MODE_STORAGE_KEY,
   REFRESH_TOKEN_STORAGE_KEY
 } from "../../utils/auth"
 import { loadPromptsForContentScript } from "../gemini-api"
@@ -29,7 +30,8 @@ export function useGeminiPromptsQuery(options?: { enabled?: boolean }) {
       if (
         ACCESS_TOKEN_STORAGE_KEY in changes ||
         REFRESH_TOKEN_STORAGE_KEY in changes ||
-        PROMPTS_CACHE_STORAGE_KEY in changes
+        PROMPTS_CACHE_STORAGE_KEY in changes ||
+        GUEST_MODE_STORAGE_KEY in changes
       ) {
         void queryClient.invalidateQueries({
           queryKey: GEMINI_PROMPTS_QUERY_KEY

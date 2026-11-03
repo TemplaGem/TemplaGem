@@ -168,9 +168,18 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
           if (storedAccess || storedRefresh) {
             set({
               isAuthenticated: true,
+              isGuestMode: false,
               accessToken: storedAccess,
               refreshToken: storedRefresh
             })
+          } else {
+            set({
+              isAuthenticated: false,
+              isGuestMode: true
+            })
+            if (typeof chrome !== "undefined" && chrome.storage?.local) {
+              void chrome.storage.local.set({ [GUEST_MODE_STORAGE_KEY]: true })
+            }
           }
         } catch {
           // Ignore storage read error

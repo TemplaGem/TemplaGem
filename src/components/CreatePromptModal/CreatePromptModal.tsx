@@ -5,13 +5,13 @@ import * as z from "zod"
 import IconPicker from "~src/components/IconPicker/IconPicker"
 import TemplateHighlight from "~src/components/TemplateHighlight/TemplateHighlight"
 import Btn from "~src/components/ui/Btn/Btn"
-import { createPrompt, invalidatePromptsCache } from "~src/prompts-api"
+import { createPrompt } from "~src/prompts-api"
+import { getStoredPrompts, saveStoredPrompts } from "~src/services/sync-storage"
 import {
   enqueueCreatePrompt,
   generateTempId,
   scheduleSync
 } from "~src/services/sync.service"
-import { getStoredPrompts, saveStoredPrompts } from "~src/services/sync-storage"
 import type { IPrompt } from "~src/types"
 import { GUEST_MODE_STORAGE_KEY } from "~src/utils/auth"
 import { DEFAULT_PROMPT_ICON_ID, setPromptIcon } from "~src/utils/prompt-icons"
@@ -34,7 +34,9 @@ export default function CreatePromptModal({
   const [title, setTitle] = useState("")
   const [body, setBody] = useState("")
   const [customTagsInput, setCustomTagsInput] = useState("")
-  const [selectedIcon, setSelectedIcon] = useState<string>(DEFAULT_PROMPT_ICON_ID)
+  const [selectedIcon, setSelectedIcon] = useState<string>(
+    DEFAULT_PROMPT_ICON_ID
+  )
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -139,7 +141,6 @@ export default function CreatePromptModal({
         await saveStoredPrompts([newPrompt, ...existing])
       }
       await setPromptIcon(title.trim(), iconToSave)
-      invalidatePromptsCache()
       resetForm()
       onCreated?.()
       onClose()

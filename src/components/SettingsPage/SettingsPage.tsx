@@ -12,8 +12,8 @@ import {
 } from "react-icons/md"
 
 import Btn from "~src/components/ui/Btn/Btn"
-import { logout } from "~src/utils/auth"
 import { useThemeStore } from "~src/stores"
+import { logout } from "~src/utils/auth"
 import type { ThemePreference } from "~src/utils/theme"
 
 import BackendBadge from "../BackendBadge/BackendBadge"
