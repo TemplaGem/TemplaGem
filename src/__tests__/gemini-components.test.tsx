@@ -10,8 +10,8 @@ import {
 import React from "react"
 import { describe, expect, it, vi } from "vitest"
 
-import TemplaGemLogo from "../components/TemplaGemLogo/TemplaGemLogo"
 import TagFilter from "../components/TagFilter/TagFilter"
+import TemplaGemLogo from "../components/TemplaGemLogo/TemplaGemLogo"
 import { GeminiHeader } from "../contents/components/GeminiHeader"
 import {
   CloseIcon,

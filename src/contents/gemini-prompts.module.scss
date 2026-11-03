@@ -2,7 +2,8 @@
 
 .popover {
   // Google Gemini typography
-  --font-gemini: "Google Sans", "Google Sans Text", Roboto, -apple-system,
+  --font-gemini:
+    "Google Sans", "Google Sans Text", Roboto, -apple-system,
     BlinkMacSystemFont, "Segoe UI", sans-serif;
 
   // Gemini surface tokens - Light Mode
@@ -18,8 +19,8 @@
   --accent-color: #0b57d0;
   --accent-soft: rgba(11, 87, 208, 0.1);
   --accent-border: rgba(11, 87, 208, 0.28);
-  --card-hover-shadow: 0 4px 14px rgba(11, 87, 208, 0.08),
-    0 1px 3px rgba(0, 0, 0, 0.06);
+  --card-hover-shadow:
+    0 4px 14px rgba(11, 87, 208, 0.08), 0 1px 3px rgba(0, 0, 0, 0.06);
   --shadow-docked: 0 -8px 24px rgba(15, 23, 42, 0.08);
 
   // Gemini surface tokens - Dark Mode
@@ -36,8 +37,8 @@
     --accent-color: #a8c7fa;
     --accent-soft: rgba(168, 199, 250, 0.16);
     --accent-border: rgba(168, 199, 250, 0.32);
-    --card-hover-shadow: 0 6px 18px rgba(0, 0, 0, 0.45),
-      0 1px 4px rgba(168, 199, 250, 0.15);
+    --card-hover-shadow:
+      0 6px 18px rgba(0, 0, 0, 0.45), 0 1px 4px rgba(168, 199, 250, 0.15);
     --shadow-docked: 0 -10px 32px rgba(0, 0, 0, 0.5);
   }
 

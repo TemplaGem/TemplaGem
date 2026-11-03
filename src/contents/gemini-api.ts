@@ -5,10 +5,8 @@ import {
 import {
   fetchPrompts,
   LEGACY_PROMPTS_CACHE_STORAGE_KEY,
-  PROMPTS_CACHE_STORAGE_KEY,
-  setCachedPrompts
+  PROMPTS_CACHE_STORAGE_KEY
 } from "../prompts-api"
-import { getStoredPrompts } from "../services/sync-storage"
 import type { IPrompt } from "../types"
 import {
   ACCESS_TOKEN_STORAGE_KEY,
