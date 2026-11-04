@@ -1,7 +1,7 @@
 {
   "name": "templagem",
   "displayName": "TemplaGem",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "an extension to manage gemini prompts templates",
   "author": "skyzary & iamredl",
   "packageManager": "pnpm@11.7.0",
