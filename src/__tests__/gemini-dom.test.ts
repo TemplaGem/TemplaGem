@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import {
   buildTemplateHtml,
@@ -23,17 +23,26 @@ import {
   modifiedVariableIndices,
   POPOVER_ESTIMATED_HEIGHT_PX,
   POPOVER_OFFSET_PX,
-  TEMPLAGEM_GEMINI_ROOT_ID,
-  TEMPLAGEM_TEMPLATE_STYLE_ID,
+  VIEWPORT_MARGIN_PX,
   resetModifiedTemplateVariables,
   setCollapsedInputCursor,
   setContentEditableSelection,
+  setProgrammaticInsert,
+  TEMPLAGEM_GEMINI_ROOT_ID,
+  TEMPLAGEM_TEMPLATE_STYLE_ID,
   TemplateHighlighter
 } from "../contents/gemini-dom"
 
 describe("gemini-dom module", () => {
   beforeEach(() => {
     resetModifiedTemplateVariables()
+    setProgrammaticInsert(false)
+  })
+
+  afterEach(() => {
+    resetModifiedTemplateVariables()
+    setProgrammaticInsert(false)
+    document.body.innerHTML = ""
   })
   describe("getOrCreateGeminiRootContainer", () => {
     it("creates container if missing and reuses existing one", () => {
@@ -202,6 +211,27 @@ describe("gemini-dom module", () => {
       expect(pos.width).toBe(650)
       expect(pos.left).toBe(200)
       expect(pos.bottom).toBeDefined()
+    })
+
+    it("docks above input when vertically centered in viewport and clamps maxHeight to prevent top overflow", () => {
+      const pos = computeGeminiPopoverPosition({
+        top: 350,
+        bottom: 430,
+        left: 200,
+        right: 800,
+        width: 600,
+        height: 80,
+        x: 200,
+        y: 350,
+        toJSON: () => ({})
+      })
+
+      expect(pos.dockedAbove).toBe(true)
+      expect(pos.bottom).toBeDefined()
+      expect(pos.maxHeight).toBe(350 - POPOVER_OFFSET_PX - VIEWPORT_MARGIN_PX)
+      // Top boundary of popover is guaranteed to be at least VIEWPORT_MARGIN_PX from top of screen
+      const topBoundary = 768 - (pos.bottom ?? 0) - (pos.maxHeight ?? 0)
+      expect(topBoundary).toBeGreaterThanOrEqual(VIEWPORT_MARGIN_PX)
     })
   })
 
@@ -476,6 +506,26 @@ describe("gemini-dom module", () => {
       expect(textarea.selectionEnd).toBe(8) // collapsed!
     })
 
+    it("cycles jumpToNextTemplateVariable on DeepSeek using native range selection", () => {
+      const textarea = document.createElement("textarea")
+      textarea.id = "chat-input"
+      document.body.appendChild(textarea)
+      textarea.value = "Start {{a}} mid {{b}} end {{c}}"
+
+      // On DeepSeek, jumping selects the variable's inner text
+      jumpToNextTemplateVariable(textarea, false)
+      expect(textarea.selectionStart).toBe(8)
+      expect(textarea.selectionEnd).toBe(9)
+
+      jumpToNextTemplateVariable(textarea, false)
+      expect(textarea.selectionStart).toBe(18)
+      expect(textarea.selectionEnd).toBe(19)
+
+      highlightActiveVariableElement(textarea, 0)
+      expect(textarea.selectionStart).toBe(8)
+      expect(textarea.selectionEnd).toBe(9)
+    })
+
     it("handleGeminiTemplateKeyDown handles ArrowRight, ArrowLeft, Tab, Shift+Tab navigation", () => {
       const textarea = document.createElement("textarea")
       textarea.value = "Code in {{language}} using {{framework}}"
@@ -676,6 +726,46 @@ describe("gemini-dom module", () => {
       expect(keyEvt.defaultPrevented).toBe(true)
       expect(span.textContent).toBe("{{L}}")
       expect(span.getAttribute("data-ph-modified")).toBe("true")
+    })
+
+    it("erases placeholder name in contenteditable without spans (ProseMirror/ChatGPT/Claude fallback) on first keystroke", () => {
+      const editor = document.createElement("div")
+      editor.setAttribute("contenteditable", "true")
+      editor.textContent = "Translate {{word}} to {{lang}}"
+      document.body.appendChild(editor)
+
+      // Place selection inside {{word}} (offset 12 is inside "word")
+      setContentEditableSelection(editor, 12, 12)
+
+      const keyEvt = new KeyboardEvent("keydown", {
+        key: "X",
+        bubbles: true,
+        cancelable: true
+      })
+      Object.defineProperty(keyEvt, "target", { value: editor })
+
+      const handled = handleGeminiTemplateKeyDown(keyEvt)
+      expect(handled).toBe(true)
+      expect(keyEvt.defaultPrevented).toBe(true)
+      expect(editor.textContent).toBe("Translate {{X}} to {{lang}}")
+    })
+
+    it("cleans template brackets via handleGeminiSendTrigger using DiscoveryEngine submit button", () => {
+      const form = document.createElement("form")
+      const input = document.createElement("textarea")
+      input.value = "Draft email about {{topic}}"
+      const submitBtn = document.createElement("button")
+      submitBtn.type = "submit"
+      form.appendChild(input)
+      form.appendChild(submitBtn)
+      document.body.appendChild(form)
+
+      const clickEvt = new MouseEvent("click", { bubbles: true })
+      Object.defineProperty(clickEvt, "target", { value: submitBtn })
+
+      const cleaned = handleGeminiSendTrigger(clickEvt, input)
+      expect(cleaned).toBe(true)
+      expect(input.value).toBe("Draft email about topic")
     })
 
     it("handles contenteditable selection offsets and setting ranges", () => {

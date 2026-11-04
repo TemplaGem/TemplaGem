@@ -1,5 +1,11 @@
 import { hasTemplateVariables, stripTemplateBrackets } from "../utils/template"
-import { getGeminiInputText, setCollapsedInputCursor } from "./gemini-selection"
+import {
+  getGeminiInputText,
+  isDeepSeekPlatform,
+  isTextareaOrInput,
+  setCollapsedInputCursor,
+  setInputSelectionRange
+} from "./gemini-selection"
 import {
   highlightActiveVariableElement,
   resetModifiedTemplateVariables
@@ -13,14 +19,92 @@ export function setProgrammaticInsert(value: boolean): void {
 }
 
 /**
+ * Sets input/textarea value through the native prototype descriptor setter.
+ * This guarantees that React Fiber / synthetic event value trackers (e.g. on DeepSeek,
+ * ChatGPT, and Claude) properly detect the change and do not suppress the input event.
+ */
+export function setNativeInputValue(
+  element: HTMLTextAreaElement | HTMLInputElement,
+  value: string
+): void {
+  isProgrammaticInsert = true
+  try {
+    const isTextArea =
+      typeof HTMLTextAreaElement !== "undefined" &&
+      element instanceof HTMLTextAreaElement
+    const isInput =
+      typeof HTMLInputElement !== "undefined" &&
+      element instanceof HTMLInputElement
+
+    let nativeSetter: ((v: string) => void) | undefined
+
+    if (
+      isTextArea &&
+      typeof window !== "undefined" &&
+      window.HTMLTextAreaElement
+    ) {
+      nativeSetter = Object.getOwnPropertyDescriptor(
+        window.HTMLTextAreaElement.prototype,
+        "value"
+      )?.set
+    } else if (
+      isInput &&
+      typeof window !== "undefined" &&
+      window.HTMLInputElement
+    ) {
+      nativeSetter = Object.getOwnPropertyDescriptor(
+        window.HTMLInputElement.prototype,
+        "value"
+      )?.set
+    }
+
+    const tracker = (
+      element as unknown as {
+        _valueTracker?: { setValue: (v: string) => void }
+      }
+    )._valueTracker
+    if (tracker && typeof tracker.setValue === "function") {
+      tracker.setValue("")
+    }
+
+    if (nativeSetter) {
+      nativeSetter.call(element, value)
+    } else {
+      element.value = value
+    }
+  } catch {
+    element.value = value
+  }
+
+  const inputEvent =
+    typeof InputEvent === "function"
+      ? new InputEvent("input", {
+          bubbles: true,
+          cancelable: true,
+          data: value,
+          inputType: "insertText"
+        })
+      : new Event("input", { bubbles: true })
+
+  element.dispatchEvent(inputEvent)
+  element.dispatchEvent(new Event("change", { bubbles: true }))
+
+  if (typeof setTimeout === "function") {
+    setTimeout(() => {
+      isProgrammaticInsert = false
+    }, 50)
+  } else {
+    isProgrammaticInsert = false
+  }
+}
+
+/**
  * Helper to dispatch an input event and change event on an input element.
  */
 export function dispatchInputEvent(element: HTMLElement, data: string): void {
   isProgrammaticInsert = true
   try {
-    const isTextarea =
-      element instanceof HTMLTextAreaElement ||
-      element instanceof HTMLInputElement
+    const isTextarea = isTextareaOrInput(element)
     const richContainer = element.closest<HTMLElement>("rich-textarea")
     const target = !isTextarea && richContainer ? richContainer : element
 
@@ -61,13 +145,11 @@ export function cleanTemplateBracketsInInput(element: HTMLElement): boolean {
 
     const cleanedText = stripTemplateBrackets(currentText)
 
-    if (
-      element instanceof HTMLTextAreaElement ||
-      element instanceof HTMLInputElement
-    ) {
-      element.value = cleanedText
-      element.dispatchEvent(new Event("input", { bubbles: true }))
-      element.dispatchEvent(new Event("change", { bubbles: true }))
+    if (isTextareaOrInput(element)) {
+      setNativeInputValue(element, cleanedText)
+      resetModifiedTemplateVariables()
+      TemplateHighlighter.clearCustomHighlights()
+      TemplateHighlighter.removeHighlightClasses(element)
       return true
     }
 
@@ -124,13 +206,32 @@ export function cleanTemplateBracketsInInput(element: HTMLElement): boolean {
 
     // 3. Fallback direct DOM update (if execCommand failed or text still has template braces)
     if (!execSuccess || hasTemplateVariables(getGeminiInputText(element))) {
-      const paragraph = element.querySelector("p")
-      if (paragraph) {
-        paragraph.textContent = cleanedText
-      } else {
-        element.textContent = cleanedText
+      const spans = element.querySelectorAll<HTMLElement>(
+        `.${TemplateHighlighter.VARIABLE_CLASS}`
+      )
+      spans.forEach((span) => {
+        const parent = span.parentNode
+        if (parent) {
+          const textNode = document.createTextNode(
+            stripTemplateBrackets(span.textContent ?? "")
+          )
+          parent.replaceChild(textNode, span)
+        }
+      })
+
+      if (hasTemplateVariables(getGeminiInputText(element))) {
+        const paragraph = element.querySelector("p")
+        if (paragraph) {
+          paragraph.textContent = cleanedText
+        } else {
+          element.textContent = cleanedText
+        }
       }
     }
+
+    TemplateHighlighter.clearCustomHighlights()
+    TemplateHighlighter.removeHighlightClasses(element)
+    resetModifiedTemplateVariables()
 
     // 4. Dispatch InputEvent and change event for framework reactivity
     const inputEvent =
@@ -178,16 +279,15 @@ export function insertTextIntoGeminiInput(
     const vars = TemplateHighlighter.findVariablesInText(text)
     const hasVars = vars.length > 0
 
-    if (
-      element instanceof HTMLTextAreaElement ||
-      element instanceof HTMLInputElement
-    ) {
-      element.value = text
-      element.dispatchEvent(new Event("input", { bubbles: true }))
-      element.dispatchEvent(new Event("change", { bubbles: true }))
+    if (isTextareaOrInput(element)) {
+      setNativeInputValue(element, text)
 
       if (hasVars) {
-        setCollapsedInputCursor(element, vars[0].innerEnd)
+        if (isDeepSeekPlatform(element)) {
+          setInputSelectionRange(element, vars[0].innerStart, vars[0].innerEnd)
+        } else {
+          setCollapsedInputCursor(element, vars[0].innerEnd)
+        }
       }
       return
     }
@@ -229,7 +329,28 @@ export function insertTextIntoGeminiInput(
     if (hasVars) {
       TemplateHighlighter.appendTemplateNodes(targetContainer, text)
     } else {
-      targetContainer.textContent = text
+      let inserted = false
+      if (
+        typeof document !== "undefined" &&
+        typeof document.execCommand === "function"
+      ) {
+        try {
+          element.focus()
+          const sel = window.getSelection()
+          if (sel) {
+            const range = document.createRange()
+            range.selectNodeContents(element)
+            sel.removeAllRanges()
+            sel.addRange(range)
+            inserted = document.execCommand("insertText", false, text)
+          }
+        } catch {
+          inserted = false
+        }
+      }
+      if (!inserted) {
+        targetContainer.textContent = text
+      }
     }
 
     const richContainer = element.closest<HTMLElement>("rich-textarea")
@@ -253,26 +374,30 @@ export function insertTextIntoGeminiInput(
 
     if (hasVars) {
       const setInitialCursor = () => {
-        highlightActiveVariableElement(element, 0)
-        const activeSpan = element.querySelector(
-          `.${TemplateHighlighter.ACTIVE_CLASS}`
-        )
-        if (
-          activeSpan &&
-          activeSpan.firstChild &&
-          typeof window !== "undefined"
-        ) {
-          const sel = window.getSelection()
-          if (sel) {
-            const range = document.createRange()
-            range.setStart(activeSpan.firstChild, 2)
-            range.setEnd(activeSpan.firstChild, 2)
-            sel.removeAllRanges()
-            sel.addRange(range)
-            return
+        try {
+          highlightActiveVariableElement(element, 0)
+          const activeSpan = element.querySelector(
+            `.${TemplateHighlighter.ACTIVE_CLASS}`
+          )
+          if (
+            activeSpan &&
+            activeSpan.firstChild &&
+            typeof window !== "undefined"
+          ) {
+            const sel = window.getSelection()
+            if (sel) {
+              const range = document.createRange()
+              range.setStart(activeSpan.firstChild, 2)
+              range.setEnd(activeSpan.firstChild, 2)
+              sel.removeAllRanges()
+              sel.addRange(range)
+              return
+            }
           }
+          setCollapsedInputCursor(element, vars[0].innerEnd)
+        } catch {
+          // ignore cursor placement error if element was detached or test torn down
         }
-        setCollapsedInputCursor(element, vars[0].innerEnd)
       }
 
       setInitialCursor()

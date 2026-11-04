@@ -1,3 +1,5 @@
+import { isTextareaOrInput } from "../../gemini-selection"
+
 export const TEMPLAGEM_ROOT_CONTAINER_ID = "templagem-gemini-root"
 
 /**
@@ -50,7 +52,7 @@ export function isElementVisible(el: HTMLElement): boolean {
  */
 export function isCandidateInput(el: HTMLElement): boolean {
   if (isTemplaGemRoot(el)) return false
-  if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) {
+  if (isTextareaOrInput(el)) {
     return el.type === "textarea" || el.type === "text" || !el.type
   }
   const isContentEditable =

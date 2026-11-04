@@ -1,4 +1,26 @@
 /**
+ * Detects whether the current page or input element belongs to DeepSeek.
+ */
+export function isDeepSeekPlatform(element?: HTMLElement | null): boolean {
+  if (typeof window !== "undefined" && window.location) {
+    const host = window.location.hostname || ""
+    const href = window.location.href || ""
+    if (host.includes("deepseek") || href.includes("deepseek.com")) {
+      return true
+    }
+  }
+  if (element && typeof element.closest === "function") {
+    if (
+      element.id === "chat-input" ||
+      Boolean(element.closest("#chat-input, .chat-input-wrapper"))
+    ) {
+      return true
+    }
+  }
+  return false
+}
+
+/**
  * Retrieves character offsets of selection inside a contenteditable element.
  */
 export function getContentEditableSelectionOffsets(
@@ -94,15 +116,36 @@ export function setContentEditableSelection(
 }
 
 /**
+ * Checks whether an element is a textarea or input element safely.
+ */
+export function isTextareaOrInput(
+  element: unknown
+): element is HTMLTextAreaElement | HTMLInputElement {
+  if (!element || typeof element !== "object") return false
+  const tagName = (element as HTMLElement).tagName?.toLowerCase()
+  if (tagName === "textarea" || tagName === "input") return true
+  if (
+    typeof HTMLTextAreaElement !== "undefined" &&
+    element instanceof HTMLTextAreaElement
+  ) {
+    return true
+  }
+  if (
+    typeof HTMLInputElement !== "undefined" &&
+    element instanceof HTMLInputElement
+  ) {
+    return true
+  }
+  return false
+}
+
+/**
  * Returns character offsets of current selection inside the input element.
  */
 export function getInputSelectionOffsets(
   element: HTMLElement
 ): { start: number; end: number } | null {
-  if (
-    element instanceof HTMLTextAreaElement ||
-    element instanceof HTMLInputElement
-  ) {
+  if (isTextareaOrInput(element)) {
     return {
       start: element.selectionStart ?? 0,
       end: element.selectionEnd ?? 0
@@ -120,11 +163,25 @@ export function setInputSelectionRange(
   end: number
 ): boolean {
   element.focus()
-  if (
-    element instanceof HTMLTextAreaElement ||
-    element instanceof HTMLInputElement
-  ) {
-    element.setSelectionRange(start, end)
+  if (isTextareaOrInput(element)) {
+    const applyRange = () => {
+      try {
+        if (element.isConnected) {
+          element.setSelectionRange(start, end)
+        }
+      } catch {
+        // ignore detached element errors
+      }
+    }
+    applyRange()
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(applyRange)
+    }
+    if (typeof setTimeout === "function") {
+      setTimeout(applyRange, 0)
+      setTimeout(applyRange, 25)
+      setTimeout(applyRange, 60)
+    }
     return true
   }
   return setContentEditableSelection(element, start, end)
@@ -139,18 +196,25 @@ export function setCollapsedInputCursor(
   position: number
 ): boolean {
   element.focus()
-  const isTextArea =
-    typeof HTMLTextAreaElement !== "undefined" &&
-    element instanceof HTMLTextAreaElement
-  const isInputElement =
-    typeof HTMLInputElement !== "undefined" &&
-    element instanceof HTMLInputElement
-
-  if (isTextArea || isInputElement) {
-    ;(element as HTMLInputElement | HTMLTextAreaElement).setSelectionRange(
-      position,
-      position
-    )
+  if (isTextareaOrInput(element)) {
+    const applyPos = () => {
+      try {
+        if (element.isConnected) {
+          element.setSelectionRange(position, position)
+        }
+      } catch {
+        // ignore detached element errors
+      }
+    }
+    applyPos()
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(applyPos)
+    }
+    if (typeof setTimeout === "function") {
+      setTimeout(applyPos, 0)
+      setTimeout(applyPos, 25)
+      setTimeout(applyPos, 60)
+    }
     return true
   }
   return setContentEditableSelection(element, position, position)
@@ -160,10 +224,7 @@ export function setCollapsedInputCursor(
  * Extracts plain text from either textarea/input or contenteditable element.
  */
 export function getGeminiInputText(element: HTMLElement): string {
-  if (
-    element instanceof HTMLTextAreaElement ||
-    element instanceof HTMLInputElement
-  ) {
+  if (isTextareaOrInput(element)) {
     return element.value
   }
   return element.textContent ?? ""

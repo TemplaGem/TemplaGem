@@ -9,6 +9,7 @@ export interface GeminiPopoverPosition {
   left: number
   width: number
   dockedAbove: boolean
+  maxHeight?: number
 }
 
 /**
@@ -29,8 +30,14 @@ export function computeGeminiPopoverPosition(
       ? window.innerHeight
       : 768
 
-  const placeAbove =
-    targetRect.top >= POPOVER_ESTIMATED_HEIGHT_PX + VIEWPORT_MARGIN_PX
+  const spaceAbove = targetRect.top - POPOVER_OFFSET_PX - VIEWPORT_MARGIN_PX
+  const spaceBelow =
+    viewportHeight - targetRect.bottom - POPOVER_OFFSET_PX - VIEWPORT_MARGIN_PX
+
+  // In chat applications, the popover docks directly above the composer input.
+  // Dock above whenever there is room for at least a compact popover (>= 160px).
+  // Only flip below if space above is less than 160px and space below is larger.
+  const placeAbove = spaceAbove >= 160 || spaceAbove >= spaceBelow
 
   // Compute docked width matching container, clamped to viewport margins
   const width = Math.min(
@@ -45,6 +52,8 @@ export function computeGeminiPopoverPosition(
   const left = Math.min(Math.max(VIEWPORT_MARGIN_PX, targetRect.left), maxLeft)
 
   if (placeAbove) {
+    const maxAvailableHeight = Math.max(160, spaceAbove)
+    const maxHeight = Math.min(360, maxAvailableHeight)
     const bottom = Math.max(
       VIEWPORT_MARGIN_PX,
       viewportHeight - targetRect.top + POPOVER_OFFSET_PX
@@ -58,15 +67,19 @@ export function computeGeminiPopoverPosition(
       bottom,
       left,
       width,
-      dockedAbove: true
+      dockedAbove: true,
+      maxHeight
     }
   }
 
+  const maxAvailableHeight = Math.max(160, spaceBelow)
+  const maxHeight = Math.min(360, maxAvailableHeight)
   const top = targetRect.bottom + POPOVER_OFFSET_PX
   return {
     top,
     left,
     width,
-    dockedAbove: false
+    dockedAbove: false,
+    maxHeight
   }
 }

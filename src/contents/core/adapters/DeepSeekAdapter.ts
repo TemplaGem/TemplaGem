@@ -1,5 +1,12 @@
 import type { PlatformRule } from "../../../services/manifest/types"
-import { TemplateHighlighter } from "../../TemplateHighlighter"
+import {
+  TemplateHighlighter,
+  type TemplateVariableLocation
+} from "../../TemplateHighlighter"
+import {
+  isTextareaOrInput,
+  setInputSelectionRange
+} from "../../gemini-selection"
 import { BaseAdapter } from "./BaseAdapter"
 
 export class DeepSeekAdapter extends BaseAdapter {
@@ -9,38 +16,34 @@ export class DeepSeekAdapter extends BaseAdapter {
     super(rule)
   }
 
-  insertText(text: string, input?: HTMLElement | null): void {
+  override insertText(text: string, input?: HTMLElement | null): void {
+    const el = input || this.findInput()
+    if (!el) return
+    super.insertText(text, el)
+    if (isTextareaOrInput(el)) {
+      const vars = TemplateHighlighter.findVariablesInText(text)
+      if (vars.length > 0) {
+        setInputSelectionRange(el, vars[0].innerStart, vars[0].innerEnd)
+      }
+    }
+  }
+
+  override applyVariableHighlights(
+    variables: TemplateVariableLocation[],
+    input?: HTMLElement | null,
+    activeIndex: number = -1
+  ): void {
     const el = input || this.findInput()
     if (!el) return
 
-    el.focus()
-
-    if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) {
-      const nativeSetter = Object.getOwnPropertyDescriptor(
-        window.HTMLTextAreaElement.prototype,
-        "value"
-      )?.set
-
-      if (nativeSetter) {
-        nativeSetter.call(el, text)
-      } else {
-        el.value = text
+    if (isTextareaOrInput(el)) {
+      if (variables.length > 0) {
+        const target =
+          activeIndex >= 0 && activeIndex < variables.length
+            ? variables[activeIndex]
+            : variables[0]
+        setInputSelectionRange(el, target.innerStart, target.innerEnd)
       }
-
-      el.dispatchEvent(new Event("input", { bubbles: true }))
-      el.dispatchEvent(new Event("change", { bubbles: true }))
-    } else {
-      // ContentEditable fallback
-      el.textContent = text
-      el.dispatchEvent(new Event("input", { bubbles: true }))
-      el.dispatchEvent(new Event("change", { bubbles: true }))
-    }
-
-    const variables = TemplateHighlighter.findVariablesInText(text)
-    if (variables.length > 0) {
-      this.applyVariableHighlights(variables, el)
-      const firstVar = variables[0]
-      this.setCursorOffset(firstVar.innerStart, el)
     }
   }
 }

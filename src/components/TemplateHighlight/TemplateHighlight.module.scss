@@ -22,15 +22,26 @@
   transition:
     background-color $transition-fast,
     color $transition-fast,
-    box-shadow $transition-fast;
+    box-shadow $transition-fast,
+    transform $transition-fast;
 }
 
 .variableActive {
   background-color: var(--accent-color);
   color: #ffffff;
-  box-shadow: $shadow-focus-ring;
+  transform: translateY(-1px);
+  position: relative;
+  z-index: 1;
+  box-shadow:
+    0 2px 6px rgba(11, 87, 208, 0.28),
+    0 4px 12px rgba(11, 87, 208, 0.2),
+    0 0 0 2px rgba(11, 87, 208, 0.4);
 
   :global([data-theme="dark"]) & {
     color: #042e6f;
+    box-shadow:
+      0 2px 8px rgba(0, 0, 0, 0.5),
+      0 4px 14px rgba(168, 199, 250, 0.3),
+      0 0 0 2px rgba(168, 199, 250, 0.5);
   }
 }

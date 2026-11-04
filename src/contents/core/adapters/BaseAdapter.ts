@@ -3,8 +3,11 @@ import {
   type ResolvedPlatformTheme
 } from "../../../services/manifest/theme-utils"
 import type { PlatformRule } from "../../../services/manifest/types"
+import { insertTextIntoGeminiInput } from "../../gemini-input-sync"
 import {
   getContentEditableSelectionOffsets,
+  isTextareaOrInput,
+  setCollapsedInputCursor,
   setContentEditableSelection
 } from "../../gemini-selection"
 import {
@@ -43,7 +46,7 @@ export abstract class BaseAdapter implements ChatInputAdapter {
   getText(input?: HTMLElement | null): string {
     const el = input || this.findInput()
     if (!el) return ""
-    if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) {
+    if (isTextareaOrInput(el)) {
       return el.value
     }
     return el.innerText ?? el.textContent ?? ""
@@ -55,7 +58,11 @@ export abstract class BaseAdapter implements ChatInputAdapter {
     this.insertText(text, el)
   }
 
-  abstract insertText(text: string, input?: HTMLElement | null): void
+  insertText(text: string, input?: HTMLElement | null): void {
+    const el = input || this.findInput()
+    if (!el) return
+    insertTextIntoGeminiInput(el, text)
+  }
 
   getSelectionOffsets(
     input?: HTMLElement | null
@@ -63,7 +70,7 @@ export abstract class BaseAdapter implements ChatInputAdapter {
     const el = input || this.findInput()
     if (!el) return null
 
-    if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) {
+    if (isTextareaOrInput(el)) {
       const start = el.selectionStart ?? 0
       const end = el.selectionEnd ?? 0
       return { start, end }
@@ -76,9 +83,8 @@ export abstract class BaseAdapter implements ChatInputAdapter {
     const el = input || this.findInput()
     if (!el) return
 
-    if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) {
-      el.focus()
-      el.setSelectionRange(offset, offset)
+    if (isTextareaOrInput(el)) {
+      setCollapsedInputCursor(el, offset)
       return
     }
 
@@ -87,13 +93,18 @@ export abstract class BaseAdapter implements ChatInputAdapter {
 
   applyVariableHighlights(
     variables: TemplateVariableLocation[],
-    input?: HTMLElement | null
+    input?: HTMLElement | null,
+    activeIndex: number = -1
   ): void {
     const el = input || this.findInput()
     if (!el) return
 
     // Prefer non-destructive CSS Custom Highlight API
-    const applied = TemplateHighlighter.applyCustomHighlights(el, variables)
+    const applied = TemplateHighlighter.applyCustomHighlights(
+      el,
+      variables,
+      activeIndex
+    )
     if (!applied && el.isContentEditable) {
       // Fallback for environments lacking CSS.highlights
       TemplateHighlighter.applyHighlightClasses(el)

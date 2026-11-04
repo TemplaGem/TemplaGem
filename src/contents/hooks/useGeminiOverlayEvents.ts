@@ -35,6 +35,14 @@ export function useGeminiOverlayEvents({
   updatePositionForTarget
 }: UseGeminiOverlayEventsOptions) {
   const isDismissedRef = useRef(false)
+  const isOpenRef = useRef(isOpen)
+  isOpenRef.current = isOpen
+
+  const handleSelectPromptRef = useRef(handleSelectPrompt)
+  handleSelectPromptRef.current = handleSelectPrompt
+
+  const updatePositionForTargetRef = useRef(updatePositionForTarget)
+  updatePositionForTargetRef.current = updatePositionForTarget
 
   useEffect(() => {
     const isTargetInsidePopover = (
@@ -61,7 +69,7 @@ export function useGeminiOverlayEvents({
         return
       }
 
-      const opened = updatePositionForTarget(target)
+      const opened = updatePositionForTargetRef.current(target)
       if (opened) {
         setIsOpen(true)
       }
@@ -190,7 +198,7 @@ export function useGeminiOverlayEvents({
         }
       }
 
-      if (!isOpen) {
+      if (!isOpenRef.current) {
         handleGeminiTemplateKeyDown(event)
         return
       }
@@ -252,7 +260,7 @@ export function useGeminiOverlayEvents({
             event.stopPropagation()
             isDismissedRef.current = true
             setIsOpen(false)
-            handleSelectPrompt(list[currentIdx])
+            handleSelectPromptRef.current(list[currentIdx])
             return
           }
           if (event.key === "Enter" && !isInsidePopover) {
@@ -358,5 +366,5 @@ export function useGeminiOverlayEvents({
       document.removeEventListener("submit", handleSubmit, true)
       document.removeEventListener("keydown", handleKeyDown, true)
     }
-  }, [isOpen])
+  }, [])
 }

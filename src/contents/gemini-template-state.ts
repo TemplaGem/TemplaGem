@@ -1,7 +1,10 @@
 import {
   getGeminiInputText,
   getInputSelectionOffsets,
-  setCollapsedInputCursor
+  isDeepSeekPlatform,
+  isTextareaOrInput,
+  setCollapsedInputCursor,
+  setInputSelectionRange
 } from "./gemini-selection"
 import {
   TemplateHighlighter,
@@ -48,6 +51,15 @@ export function highlightActiveVariableElement(
   activeIdx: number
 ): void {
   TemplateHighlighter.highlightActive(container, activeIdx)
+  const text = getGeminiInputText(container)
+  const vars = TemplateHighlighter.findVariablesInText(text)
+  if (isDeepSeekPlatform(container) && isTextareaOrInput(container)) {
+    if (vars[activeIdx]) {
+      setInputSelectionRange(container, vars[activeIdx].innerStart, vars[activeIdx].innerEnd)
+    }
+  } else {
+    TemplateHighlighter.applyCustomHighlights(container, vars, activeIdx)
+  }
 }
 
 /**
@@ -67,9 +79,13 @@ export function jumpToNextTemplateVariable(
   if (!selection) {
     const targetIdx = backwards ? vars.length - 1 : 0
     const target = vars[targetIdx]
-    const caretPos = backwards ? target.innerStart : target.innerEnd
-    setCollapsedInputCursor(element, caretPos)
-    highlightActiveVariableElement(element, targetIdx)
+    if (isDeepSeekPlatform(element) && isTextareaOrInput(element)) {
+      setInputSelectionRange(element, target.innerStart, target.innerEnd)
+    } else {
+      const caretPos = backwards ? target.innerStart : target.innerEnd
+      setCollapsedInputCursor(element, caretPos)
+      highlightActiveVariableElement(element, targetIdx)
+    }
     return true
   }
 
@@ -108,9 +124,13 @@ export function jumpToNextTemplateVariable(
 
   const target = vars[nextIdx]
   if (target) {
-    const caretPos = backwards ? target.innerStart : target.innerEnd
-    setCollapsedInputCursor(element, caretPos)
-    highlightActiveVariableElement(element, nextIdx)
+    if (isDeepSeekPlatform(element) && isTextareaOrInput(element)) {
+      setInputSelectionRange(element, target.innerStart, target.innerEnd)
+    } else {
+      const caretPos = backwards ? target.innerStart : target.innerEnd
+      setCollapsedInputCursor(element, caretPos)
+      highlightActiveVariableElement(element, nextIdx)
+    }
     return true
   }
 
