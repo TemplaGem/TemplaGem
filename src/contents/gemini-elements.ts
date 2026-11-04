@@ -117,6 +117,22 @@ export function findGeminiInputContainer(
   // 1. Check known Gemini outer containers FIRST (so we don't prematurely stop at inner rich-textarea)
   const outer = inputEl.closest<HTMLElement>(GEMINI_CONTAINER_SELECTOR)
   if (outer && outer !== document.body && outer !== document.documentElement) {
+    // If outer is just an inner wrapper without any buttons (e.g. .chat-input-wrapper on DeepSeek),
+    // check if its parent/ancestor is the actual composer card containing controls/buttons
+    if (
+      outer.parentElement &&
+      outer.parentElement !== document.body &&
+      !outer.querySelector("button, [role='button']")
+    ) {
+      const parent = outer.parentElement
+      if (
+        parent !== document.documentElement &&
+        parent.querySelector &&
+        parent.querySelector("button, [role='button']")
+      ) {
+        return parent
+      }
+    }
     return outer
   }
 

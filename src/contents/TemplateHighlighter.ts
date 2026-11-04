@@ -50,14 +50,18 @@ export class TemplateHighlighter {
             border-radius: 4px !important;
             padding: 0 4px !important;
             font-weight: 600 !important;
-            display: inline !important;
-            transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease !important;
+            display: inline-block !important;
+            line-height: 1.35 !important;
+            transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease !important;
           }
           .ph-template-variable-active {
             color: var(--accent-color, #1d4ed8) !important;
-            background-color: var(--accent-soft, rgba(37, 99, 235, 0.26)) !important;
+            background-color: var(--accent-soft, rgba(37, 99, 235, 0.28)) !important;
             border-color: var(--accent-color, #2563eb) !important;
-            box-shadow: 0 0 0 2px var(--accent-border, rgba(37, 99, 235, 0.38)) !important;
+            box-shadow: 0 1px 3px rgba(37, 99, 235, 0.24), 0 3px 8px rgba(37, 99, 235, 0.18), 0 0 0 2px var(--accent-border, rgba(37, 99, 235, 0.42)) !important;
+            transform: translateY(-1px) !important;
+            position: relative !important;
+            z-index: 1 !important;
           }
           [data-theme="dark"] .ph-template-variable,
           body.dark-theme .ph-template-variable,
@@ -72,9 +76,9 @@ export class TemplateHighlighter {
           html[data-theme="dark"] .ph-template-variable-active,
           html.dark .ph-template-variable-active {
             color: var(--accent-color, #93c5fd) !important;
-            background-color: var(--accent-soft, rgba(59, 130, 246, 0.36)) !important;
+            background-color: var(--accent-soft, rgba(59, 130, 246, 0.38)) !important;
             border-color: var(--accent-color, #60a5fa) !important;
-            box-shadow: 0 0 0 2px var(--accent-border, rgba(59, 130, 246, 0.48)) !important;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5), 0 4px 10px rgba(59, 130, 246, 0.32), 0 0 0 2px var(--accent-border, rgba(59, 130, 246, 0.52)) !important;
           }
 
           /* CSS Custom Highlight API support (non-destructive highlights) */
@@ -386,10 +390,18 @@ export class TemplateHighlighter {
         span.classList.add(TemplateHighlighter.ACTIVE_CLASS)
         span.style.backgroundColor = "rgba(37, 99, 235, 0.28)"
         span.style.outline = "2px solid rgba(37, 99, 235, 0.5)"
+        span.style.boxShadow =
+          "0 1px 3px rgba(37, 99, 235, 0.24), 0 3px 8px rgba(37, 99, 235, 0.18)"
+        span.style.transform = "translateY(-1px)"
+        span.style.position = "relative"
+        span.style.zIndex = "1"
       } else {
         span.classList.remove(TemplateHighlighter.ACTIVE_CLASS)
         span.style.backgroundColor = "rgba(37, 99, 235, 0.15)"
         span.style.outline = "none"
+        span.style.boxShadow = "none"
+        span.style.transform = "none"
+        span.style.zIndex = "auto"
       }
     })
   }

@@ -138,6 +138,23 @@ describe("gemini-elements module", () => {
       expect(isGeminiInputContainer(outer)).toBe(true)
     })
 
+    it("expands from buttonless input wrapper to outer composer card containing buttons (e.g. DeepSeek)", () => {
+      const card = document.createElement("div")
+      const wrapper = document.createElement("div")
+      wrapper.className = "chat-input-wrapper"
+      const textarea = document.createElement("textarea")
+      textarea.id = "chat-input"
+      const btn = document.createElement("button")
+      btn.textContent = "Send"
+
+      wrapper.appendChild(textarea)
+      card.appendChild(wrapper)
+      card.appendChild(btn)
+      document.body.appendChild(card)
+
+      expect(findGeminiInputContainer(textarea)).toBe(card)
+    })
+
     it("finds ancestor rich-textarea or input-area container with parent width >= 320", () => {
       const parent = document.createElement("div")
       vi.spyOn(parent, "getBoundingClientRect").mockReturnValue({
