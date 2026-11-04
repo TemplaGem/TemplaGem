@@ -142,7 +142,24 @@ export function setInputSelectionRange(
 ): boolean {
   element.focus()
   if (isTextareaOrInput(element)) {
-    element.setSelectionRange(start, end)
+    const applyRange = () => {
+      try {
+        if (element.isConnected) {
+          element.setSelectionRange(start, end)
+        }
+      } catch {
+        // ignore detached element errors
+      }
+    }
+    applyRange()
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(applyRange)
+    }
+    if (typeof setTimeout === "function") {
+      setTimeout(applyRange, 0)
+      setTimeout(applyRange, 25)
+      setTimeout(applyRange, 60)
+    }
     return true
   }
   return setContentEditableSelection(element, start, end)
@@ -158,7 +175,24 @@ export function setCollapsedInputCursor(
 ): boolean {
   element.focus()
   if (isTextareaOrInput(element)) {
-    element.setSelectionRange(position, position)
+    const applyPos = () => {
+      try {
+        if (element.isConnected) {
+          element.setSelectionRange(position, position)
+        }
+      } catch {
+        // ignore detached element errors
+      }
+    }
+    applyPos()
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(applyPos)
+    }
+    if (typeof setTimeout === "function") {
+      setTimeout(applyPos, 0)
+      setTimeout(applyPos, 25)
+      setTimeout(applyPos, 60)
+    }
     return true
   }
   return setContentEditableSelection(element, position, position)

@@ -2,7 +2,8 @@ import { hasTemplateVariables, stripTemplateBrackets } from "../utils/template"
 import {
   getGeminiInputText,
   isTextareaOrInput,
-  setCollapsedInputCursor
+  setCollapsedInputCursor,
+  setInputSelectionRange
 } from "./gemini-selection"
 import {
   highlightActiveVariableElement,
@@ -54,6 +55,15 @@ export function setNativeInputValue(
         window.HTMLInputElement.prototype,
         "value"
       )?.set
+    }
+
+    const tracker = (
+      element as unknown as {
+        _valueTracker?: { setValue: (v: string) => void }
+      }
+    )._valueTracker
+    if (tracker && typeof tracker.setValue === "function") {
+      tracker.setValue("")
     }
 
     if (nativeSetter) {
@@ -272,7 +282,7 @@ export function insertTextIntoGeminiInput(
       setNativeInputValue(element, text)
 
       if (hasVars) {
-        setCollapsedInputCursor(element, vars[0].innerEnd)
+        setInputSelectionRange(element, vars[0].innerStart, vars[0].innerEnd)
       }
       return
     }

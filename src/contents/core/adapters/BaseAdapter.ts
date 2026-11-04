@@ -7,7 +7,9 @@ import { insertTextIntoGeminiInput } from "../../gemini-input-sync"
 import {
   getContentEditableSelectionOffsets,
   isTextareaOrInput,
-  setContentEditableSelection
+  setCollapsedInputCursor,
+  setContentEditableSelection,
+  setInputSelectionRange
 } from "../../gemini-selection"
 import {
   TemplateHighlighter,
@@ -83,8 +85,7 @@ export abstract class BaseAdapter implements ChatInputAdapter {
     if (!el) return
 
     if (isTextareaOrInput(el)) {
-      el.focus()
-      el.setSelectionRange(offset, offset)
+      setCollapsedInputCursor(el, offset)
       return
     }
 
@@ -98,6 +99,17 @@ export abstract class BaseAdapter implements ChatInputAdapter {
   ): void {
     const el = input || this.findInput()
     if (!el) return
+
+    if (isTextareaOrInput(el)) {
+      if (variables.length > 0) {
+        const target =
+          activeIndex >= 0 && activeIndex < variables.length
+            ? variables[activeIndex]
+            : variables[0]
+        setInputSelectionRange(el, target.innerStart, target.innerEnd)
+      }
+      return
+    }
 
     // Prefer non-destructive CSS Custom Highlight API
     const applied = TemplateHighlighter.applyCustomHighlights(

@@ -201,7 +201,7 @@ export function handleTemplateVariableTyping(
       const after = text.slice(currentVar.fullEnd)
       setNativeInputValue(inputElement, before + "{{}}" + after)
       const newCursorPos = currentVar.fullStart + 2
-      inputElement.setSelectionRange(newCursorPos, newCursorPos)
+      setCollapsedInputCursor(inputElement, newCursorPos)
       return true
     }
 
@@ -213,7 +213,7 @@ export function handleTemplateVariableTyping(
       const after = text.slice(currentVar.fullEnd)
       setNativeInputValue(inputElement, before + `{{${char}}}` + after)
       const newCursorPos = currentVar.fullStart + 2 + char.length
-      inputElement.setSelectionRange(newCursorPos, newCursorPos)
+      setCollapsedInputCursor(inputElement, newCursorPos)
       return true
     }
   } else {
@@ -335,7 +335,7 @@ export function handleGeminiTemplatePaste(event: ClipboardEvent): boolean {
       const after = text.slice(currentVar.fullEnd)
       setNativeInputValue(inputElement, before + `{{${pastedText}}}` + after)
       const newPos = currentVar.fullStart + 2 + pastedText.length
-      inputElement.setSelectionRange(newPos, newPos)
+      setCollapsedInputCursor(inputElement, newPos)
       return true
     }
   } else {

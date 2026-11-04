@@ -452,36 +452,36 @@ describe("gemini-dom module", () => {
       )
     })
 
-    it("jumpToNextTemplateVariable cycles through variables forward and backward in textarea with collapsed cursor", () => {
+    it("jumpToNextTemplateVariable cycles through variables forward and backward in textarea with native selection", () => {
       const textarea = document.createElement("textarea")
       document.body.appendChild(textarea)
       textarea.value = "Start {{a}} mid {{b}} end {{c}}"
 
-      // Jump forward from nothing positions caret at innerEnd of first variable "a" (no range selection)
+      // Jump forward from nothing selects first variable "a"
       const jumped1 = jumpToNextTemplateVariable(textarea, false)
       expect(jumped1).toBe(true)
-      expect(textarea.selectionStart).toBe(9)
-      expect(textarea.selectionEnd).toBe(9) // collapsed!
+      expect(textarea.selectionStart).toBe(8)
+      expect(textarea.selectionEnd).toBe(9)
 
-      // Jump forward positions caret at second variable "b"
+      // Jump forward selects second variable "b"
       jumpToNextTemplateVariable(textarea, false)
-      expect(textarea.selectionStart).toBe(19)
-      expect(textarea.selectionEnd).toBe(19) // collapsed!
+      expect(textarea.selectionStart).toBe(18)
+      expect(textarea.selectionEnd).toBe(19)
 
-      // Jump forward positions caret at third variable "c"
+      // Jump forward selects third variable "c"
       jumpToNextTemplateVariable(textarea, false)
-      expect(textarea.selectionStart).toBe(29)
-      expect(textarea.selectionEnd).toBe(29) // collapsed!
+      expect(textarea.selectionStart).toBe(28)
+      expect(textarea.selectionEnd).toBe(29)
 
-      // Jump backward positions caret at innerStart of second variable "b"
+      // Jump backward selects second variable "b"
       jumpToNextTemplateVariable(textarea, true)
       expect(textarea.selectionStart).toBe(18)
-      expect(textarea.selectionEnd).toBe(18) // collapsed!
+      expect(textarea.selectionEnd).toBe(19)
 
-      // Jump backward positions caret at innerStart of first variable "a"
+      // Jump backward selects first variable "a"
       jumpToNextTemplateVariable(textarea, true)
       expect(textarea.selectionStart).toBe(8)
-      expect(textarea.selectionEnd).toBe(8) // collapsed!
+      expect(textarea.selectionEnd).toBe(9)
     })
 
     it("handleGeminiTemplateKeyDown handles ArrowRight, ArrowLeft, Tab, Shift+Tab navigation", () => {
@@ -502,8 +502,8 @@ describe("gemini-dom module", () => {
       const handled = handleGeminiTemplateKeyDown(arrowRightEvt)
       expect(handled).toBe(true)
       expect(arrowRightEvt.defaultPrevented).toBe(true)
-      // Jumps forward to "framework" (innerEnd: 38, collapsed)
-      expect(textarea.selectionStart).toBe(38)
+      // Jumps forward to "framework" (innerStart: 29, innerEnd: 38)
+      expect(textarea.selectionStart).toBe(29)
       expect(textarea.selectionEnd).toBe(38)
 
       // Position at start of "framework" (innerStart: 29) to navigate backward
@@ -519,9 +519,9 @@ describe("gemini-dom module", () => {
       const handledLeft = handleGeminiTemplateKeyDown(arrowLeftEvt)
       expect(handledLeft).toBe(true)
       expect(arrowLeftEvt.defaultPrevented).toBe(true)
-      // Jumps backward to "language" (innerStart: 10, collapsed)
+      // Jumps backward to "language" (innerStart: 10, innerEnd: 18)
       expect(textarea.selectionStart).toBe(10)
-      expect(textarea.selectionEnd).toBe(10)
+      expect(textarea.selectionEnd).toBe(18)
     })
 
     it("cleanTemplateBracketsInInput strips brackets and dispatches input event", () => {

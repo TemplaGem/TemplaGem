@@ -7,6 +7,7 @@ import { ClaudeAdapter } from "../contents/core/adapters/ClaudeAdapter"
 import { DeepSeekAdapter } from "../contents/core/adapters/DeepSeekAdapter"
 import { GeminiAdapter } from "../contents/core/adapters/GeminiAdapter"
 import { GenericAdapter } from "../contents/core/adapters/GenericAdapter"
+import { TemplateHighlighter } from "../contents/TemplateHighlighter"
 import { DEFAULT_EMBEDDED_MANIFEST } from "../services/manifest/manifest-service"
 import type { PlatformRule } from "../services/manifest/types"
 
@@ -339,8 +340,15 @@ describe("Platform Adapters & AdapterFactory", () => {
       expect(events).toContain("change")
 
       // Highlights
-      adapter.applyVariableHighlights([], textarea)
+      const vars = TemplateHighlighter.findVariablesInText("DeepSeek prompt with {{query}}")
+      adapter.applyVariableHighlights(vars, textarea, 0)
+      adapter.applyVariableHighlights(vars, null)
       adapter.clearVariableHighlights(textarea)
+      adapter.clearVariableHighlights(null)
+
+      // Cursor offset
+      adapter.setCursorOffset(5, textarea)
+      adapter.setCursorOffset(5, null)
 
       // Null handling
       adapter.insertText("text", null)
@@ -448,8 +456,9 @@ describe("Platform Adapters & AdapterFactory", () => {
       const adapter = new DeepSeekAdapter()
       adapter.insertText("Translate {{input}} into {{target_lang}}", textarea)
       expect(textarea.value).toBe("Translate {{input}} into {{target_lang}}")
-      // Cursor should be at innerEnd of {{input}} ("Translate {{input" is 17 chars)
-      expect(textarea.selectionStart).toBe(17)
+      // Variable {{input}} is selected for editing (innerStart: 12, innerEnd: 17)
+      expect(textarea.selectionStart).toBe(12)
+      expect(textarea.selectionEnd).toBe(17)
     })
   })
 })

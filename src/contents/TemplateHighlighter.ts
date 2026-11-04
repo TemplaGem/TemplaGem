@@ -29,6 +29,9 @@ export class TemplateHighlighter {
   ): void {
     if (element && "classList" in element) {
       element.classList.add(TemplateHighlighter.CONTAINER_CLASS)
+      if (element.parentElement && (element.tagName === "TEXTAREA" || element.tagName === "INPUT")) {
+        element.parentElement.classList.add(TemplateHighlighter.CONTAINER_CLASS)
+      }
     }
     if (typeof document !== "undefined" && document.body) {
       document.body.classList.add(TemplateHighlighter.ROOT_CLASS)
