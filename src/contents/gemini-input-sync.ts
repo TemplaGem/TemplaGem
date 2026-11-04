@@ -1,6 +1,7 @@
 import { hasTemplateVariables, stripTemplateBrackets } from "../utils/template"
 import {
   getGeminiInputText,
+  isDeepSeekPlatform,
   isTextareaOrInput,
   setCollapsedInputCursor,
   setInputSelectionRange
@@ -282,7 +283,11 @@ export function insertTextIntoGeminiInput(
       setNativeInputValue(element, text)
 
       if (hasVars) {
-        setInputSelectionRange(element, vars[0].innerStart, vars[0].innerEnd)
+        if (isDeepSeekPlatform(element)) {
+          setInputSelectionRange(element, vars[0].innerStart, vars[0].innerEnd)
+        } else {
+          setCollapsedInputCursor(element, vars[0].innerEnd)
+        }
       }
       return
     }

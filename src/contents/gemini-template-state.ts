@@ -1,6 +1,7 @@
 import {
   getGeminiInputText,
   getInputSelectionOffsets,
+  isDeepSeekPlatform,
   isTextareaOrInput,
   setCollapsedInputCursor,
   setInputSelectionRange
@@ -52,7 +53,7 @@ export function highlightActiveVariableElement(
   TemplateHighlighter.highlightActive(container, activeIdx)
   const text = getGeminiInputText(container)
   const vars = TemplateHighlighter.findVariablesInText(text)
-  if (isTextareaOrInput(container)) {
+  if (isDeepSeekPlatform(container) && isTextareaOrInput(container)) {
     if (vars[activeIdx]) {
       setInputSelectionRange(container, vars[activeIdx].innerStart, vars[activeIdx].innerEnd)
     }
@@ -78,7 +79,7 @@ export function jumpToNextTemplateVariable(
   if (!selection) {
     const targetIdx = backwards ? vars.length - 1 : 0
     const target = vars[targetIdx]
-    if (isTextareaOrInput(element)) {
+    if (isDeepSeekPlatform(element) && isTextareaOrInput(element)) {
       setInputSelectionRange(element, target.innerStart, target.innerEnd)
     } else {
       const caretPos = backwards ? target.innerStart : target.innerEnd
@@ -123,7 +124,7 @@ export function jumpToNextTemplateVariable(
 
   const target = vars[nextIdx]
   if (target) {
-    if (isTextareaOrInput(element)) {
+    if (isDeepSeekPlatform(element) && isTextareaOrInput(element)) {
       setInputSelectionRange(element, target.innerStart, target.innerEnd)
     } else {
       const caretPos = backwards ? target.innerStart : target.innerEnd

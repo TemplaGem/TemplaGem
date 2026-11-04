@@ -452,34 +452,54 @@ describe("gemini-dom module", () => {
       )
     })
 
-    it("jumpToNextTemplateVariable cycles through variables forward and backward in textarea with native selection", () => {
+    it("jumpToNextTemplateVariable cycles through variables forward and backward in textarea with collapsed cursor", () => {
       const textarea = document.createElement("textarea")
       document.body.appendChild(textarea)
       textarea.value = "Start {{a}} mid {{b}} end {{c}}"
 
-      // Jump forward from nothing selects first variable "a"
+      // Jump forward from nothing positions caret at innerEnd of first variable "a" (no range selection)
       const jumped1 = jumpToNextTemplateVariable(textarea, false)
       expect(jumped1).toBe(true)
+      expect(textarea.selectionStart).toBe(9)
+      expect(textarea.selectionEnd).toBe(9) // collapsed!
+
+      // Jump forward positions caret at second variable "b"
+      jumpToNextTemplateVariable(textarea, false)
+      expect(textarea.selectionStart).toBe(19)
+      expect(textarea.selectionEnd).toBe(19) // collapsed!
+
+      // Jump forward positions caret at third variable "c"
+      jumpToNextTemplateVariable(textarea, false)
+      expect(textarea.selectionStart).toBe(29)
+      expect(textarea.selectionEnd).toBe(29) // collapsed!
+
+      // Jump backward positions caret at innerStart of second variable "b"
+      jumpToNextTemplateVariable(textarea, true)
+      expect(textarea.selectionStart).toBe(18)
+      expect(textarea.selectionEnd).toBe(18) // collapsed!
+
+      // Jump backward positions caret at innerStart of first variable "a"
+      jumpToNextTemplateVariable(textarea, true)
+      expect(textarea.selectionStart).toBe(8)
+      expect(textarea.selectionEnd).toBe(8) // collapsed!
+    })
+
+    it("cycles jumpToNextTemplateVariable on DeepSeek using native range selection", () => {
+      const textarea = document.createElement("textarea")
+      textarea.id = "chat-input"
+      document.body.appendChild(textarea)
+      textarea.value = "Start {{a}} mid {{b}} end {{c}}"
+
+      // On DeepSeek, jumping selects the variable's inner text
+      jumpToNextTemplateVariable(textarea, false)
       expect(textarea.selectionStart).toBe(8)
       expect(textarea.selectionEnd).toBe(9)
 
-      // Jump forward selects second variable "b"
       jumpToNextTemplateVariable(textarea, false)
       expect(textarea.selectionStart).toBe(18)
       expect(textarea.selectionEnd).toBe(19)
 
-      // Jump forward selects third variable "c"
-      jumpToNextTemplateVariable(textarea, false)
-      expect(textarea.selectionStart).toBe(28)
-      expect(textarea.selectionEnd).toBe(29)
-
-      // Jump backward selects second variable "b"
-      jumpToNextTemplateVariable(textarea, true)
-      expect(textarea.selectionStart).toBe(18)
-      expect(textarea.selectionEnd).toBe(19)
-
-      // Jump backward selects first variable "a"
-      jumpToNextTemplateVariable(textarea, true)
+      highlightActiveVariableElement(textarea, 0)
       expect(textarea.selectionStart).toBe(8)
       expect(textarea.selectionEnd).toBe(9)
     })
@@ -502,8 +522,8 @@ describe("gemini-dom module", () => {
       const handled = handleGeminiTemplateKeyDown(arrowRightEvt)
       expect(handled).toBe(true)
       expect(arrowRightEvt.defaultPrevented).toBe(true)
-      // Jumps forward to "framework" (innerStart: 29, innerEnd: 38)
-      expect(textarea.selectionStart).toBe(29)
+      // Jumps forward to "framework" (innerEnd: 38, collapsed)
+      expect(textarea.selectionStart).toBe(38)
       expect(textarea.selectionEnd).toBe(38)
 
       // Position at start of "framework" (innerStart: 29) to navigate backward
@@ -519,9 +539,9 @@ describe("gemini-dom module", () => {
       const handledLeft = handleGeminiTemplateKeyDown(arrowLeftEvt)
       expect(handledLeft).toBe(true)
       expect(arrowLeftEvt.defaultPrevented).toBe(true)
-      // Jumps backward to "language" (innerStart: 10, innerEnd: 18)
+      // Jumps backward to "language" (innerStart: 10, collapsed)
       expect(textarea.selectionStart).toBe(10)
-      expect(textarea.selectionEnd).toBe(18)
+      expect(textarea.selectionEnd).toBe(10)
     })
 
     it("cleanTemplateBracketsInInput strips brackets and dispatches input event", () => {

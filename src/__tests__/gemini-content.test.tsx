@@ -468,24 +468,24 @@ describe("Background script & Gemini content script", () => {
         "Translate this text to {{language}} in a {{tone}} style: {{text}}"
       )
 
-      // First variable ("language") is highlighted via native range selection
-      expect(textarea.selectionStart).toBe(25)
-      expect(textarea.selectionEnd).toBe(33)
+      // First variable ("language") has collapsed caret at innerEnd (no standard selection highlight)
+      expect(textarea.selectionStart).toBe(33)
+      expect(textarea.selectionEnd).toBe(33) // collapsed!
 
       // Press ArrowRight to jump to next variable ("tone")
       fireEvent.keyDown(textarea, { key: "ArrowRight" })
-      expect(textarea.selectionStart).toBe(43)
+      expect(textarea.selectionStart).toBe(47) // innerEnd of "tone"
       expect(textarea.selectionEnd).toBe(47)
 
       // Press ArrowRight to jump to next variable ("text")
       fireEvent.keyDown(textarea, { key: "ArrowRight" })
-      expect(textarea.selectionStart).toBe(59)
+      expect(textarea.selectionStart).toBe(63) // innerEnd of "text"
       expect(textarea.selectionEnd).toBe(63)
 
       // Press ArrowLeft to jump back to previous variable ("tone")
       fireEvent.keyDown(textarea, { key: "ArrowLeft" })
-      expect(textarea.selectionStart).toBe(43)
-      expect(textarea.selectionEnd).toBe(47)
+      expect(textarea.selectionStart).toBe(43) // innerStart of "tone"
+      expect(textarea.selectionEnd).toBe(43)
 
       // Pressing Enter to submit strips all brackets
       fireEvent.keyDown(textarea, { key: "Enter" })

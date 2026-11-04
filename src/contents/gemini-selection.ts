@@ -1,4 +1,26 @@
 /**
+ * Detects whether the current page or input element belongs to DeepSeek.
+ */
+export function isDeepSeekPlatform(element?: HTMLElement | null): boolean {
+  if (typeof window !== "undefined" && window.location) {
+    const host = window.location.hostname || ""
+    const href = window.location.href || ""
+    if (host.includes("deepseek") || href.includes("deepseek.com")) {
+      return true
+    }
+  }
+  if (element && typeof element.closest === "function") {
+    if (
+      element.id === "chat-input" ||
+      Boolean(element.closest("#chat-input, .chat-input-wrapper"))
+    ) {
+      return true
+    }
+  }
+  return false
+}
+
+/**
  * Retrieves character offsets of selection inside a contenteditable element.
  */
 export function getContentEditableSelectionOffsets(
