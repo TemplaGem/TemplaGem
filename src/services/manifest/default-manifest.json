@@ -49,10 +49,7 @@
       "id": "chatgpt",
       "name": "ChatGPT",
       "enabled": true,
-      "matches": [
-        "https://chatgpt.com/*",
-        "https://chat.openai.com/*"
-      ],
+      "matches": ["https://chatgpt.com/*", "https://chat.openai.com/*"],
       "accentColor": "#000000",
       "theme": {
         "accentColor": "#000000",
@@ -154,8 +151,12 @@
         "submitButton": [
           "div[role=\"button\"][aria-label*=\"Send\" i]",
           "button[aria-label*=\"Send\" i]",
+          "button[aria-label*=\"发送\" i]",
+          "button[aria-label*=\"Отправить\" i]",
           "button[type=\"submit\"]",
-          "[class*=\"send-btn\"]"
+          "[class*=\"send-btn\"]",
+          "button:has(svg)",
+          "div[role=\"button\"]:has(svg)"
         ]
       },
       "editor": {
@@ -169,4 +170,3 @@
     }
   ]
 }
-

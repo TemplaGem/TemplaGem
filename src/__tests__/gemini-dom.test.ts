@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import {
   buildTemplateHtml,
@@ -23,17 +23,25 @@ import {
   modifiedVariableIndices,
   POPOVER_ESTIMATED_HEIGHT_PX,
   POPOVER_OFFSET_PX,
-  TEMPLAGEM_GEMINI_ROOT_ID,
-  TEMPLAGEM_TEMPLATE_STYLE_ID,
   resetModifiedTemplateVariables,
   setCollapsedInputCursor,
   setContentEditableSelection,
+  setProgrammaticInsert,
+  TEMPLAGEM_GEMINI_ROOT_ID,
+  TEMPLAGEM_TEMPLATE_STYLE_ID,
   TemplateHighlighter
 } from "../contents/gemini-dom"
 
 describe("gemini-dom module", () => {
   beforeEach(() => {
     resetModifiedTemplateVariables()
+    setProgrammaticInsert(false)
+  })
+
+  afterEach(() => {
+    resetModifiedTemplateVariables()
+    setProgrammaticInsert(false)
+    document.body.innerHTML = ""
   })
   describe("getOrCreateGeminiRootContainer", () => {
     it("creates container if missing and reuses existing one", () => {

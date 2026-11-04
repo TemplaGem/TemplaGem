@@ -3,7 +3,8 @@ import { DiscoveryEngine } from "./core/discovery-engine"
 import {
   findGeminiInput,
   GEMINI_INPUT_SELECTOR,
-  isGeminiSendButton
+  isGeminiSendButton,
+  TEMPLAGEM_GEMINI_ROOT_ID
 } from "./gemini-elements"
 import {
   cleanTemplateBracketsInInput,
@@ -33,18 +34,25 @@ export function handleGeminiSendTrigger(
   explicitInput: HTMLElement | null = null
 ): boolean {
   const target = event.target
+  if (
+    target instanceof Element &&
+    (target.closest(`#${TEMPLAGEM_GEMINI_ROOT_ID}`) ||
+      target.closest('[role="dialog"][aria-label*="TemplaGem" i]') ||
+      target.closest('[class*="popover"]'))
+  ) {
+    return false
+  }
+
   const isSubmitBtn =
     isGeminiSendButton(target) ||
     (target instanceof Element &&
       Boolean(
         target.closest(
-          'button[type="submit"], [data-testid*="send" i], [aria-label*="send" i], [aria-label*="отправ" i]'
+          'button[type="submit"], [data-testid*="send" i], [aria-label*="send" i], [aria-label*="отправ" i], [aria-label*="发送" i], [class*="send" i], button:has(svg), div[role="button"]:has(svg)'
         )
       )) ||
     (explicitInput &&
-      DiscoveryEngine.findSubmitButton(explicitInput)?.contains(
-        target as Node
-      ))
+      DiscoveryEngine.findSubmitButton(explicitInput)?.contains(target as Node))
 
   if (isSubmitBtn) {
     let anyCleaned = false
@@ -325,10 +333,7 @@ export function handleGeminiTemplatePaste(event: ClipboardEvent): boolean {
       modifiedVariableIndices.add(currentVar.index)
       const before = text.slice(0, currentVar.fullStart)
       const after = text.slice(currentVar.fullEnd)
-      setNativeInputValue(
-        inputElement,
-        before + `{{${pastedText}}}` + after
-      )
+      setNativeInputValue(inputElement, before + `{{${pastedText}}}` + after)
       const newPos = currentVar.fullStart + 2 + pastedText.length
       inputElement.setSelectionRange(newPos, newPos)
       return true
