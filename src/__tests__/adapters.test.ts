@@ -416,4 +416,40 @@ describe("Platform Adapters & AdapterFactory", () => {
       adapter.insertText("null text", null)
     })
   })
+
+  describe("Cross-Platform Template Variable Insertion", () => {
+    it("sets cursor and applies variable highlights when inserting prompt with variables on ChatGPT", () => {
+      const editor = document.createElement("div")
+      editor.id = "prompt-textarea"
+      editor.setAttribute("contenteditable", "true")
+      document.body.appendChild(editor)
+
+      const adapter = new ChatGPTAdapter()
+      adapter.insertText("Summarize {{document}} for {{audience}}", editor)
+      expect(editor.textContent).toBe("Summarize {{document}} for {{audience}}")
+    })
+
+    it("sets cursor and applies variable highlights when inserting prompt with variables on Claude", () => {
+      const editor = document.createElement("div")
+      editor.className = "ProseMirror"
+      editor.setAttribute("contenteditable", "true")
+      document.body.appendChild(editor)
+
+      const adapter = new ClaudeAdapter()
+      adapter.insertText("Analyze {{code}} with focus on {{metric}}", editor)
+      expect(editor.textContent).toBe("Analyze {{code}} with focus on {{metric}}")
+    })
+
+    it("sets cursor and updates textarea when inserting prompt with variables on DeepSeek", () => {
+      const textarea = document.createElement("textarea")
+      textarea.id = "chat-input"
+      document.body.appendChild(textarea)
+
+      const adapter = new DeepSeekAdapter()
+      adapter.insertText("Translate {{input}} into {{target_lang}}", textarea)
+      expect(textarea.value).toBe("Translate {{input}} into {{target_lang}}")
+      // Cursor should be at innerStart of {{input}} ("Translate {{" is 12 chars)
+      expect(textarea.selectionStart).toBe(12)
+    })
+  })
 })

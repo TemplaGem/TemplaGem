@@ -5,6 +5,7 @@ export const GEMINI_INPUT_SELECTORS = [
   '.ql-editor[contenteditable="true"]',
   'rich-textarea [contenteditable="true"]',
   'div[role="textbox"][contenteditable="true"]',
+  '[contenteditable="true"]',
   "textarea"
 ] as const
 

@@ -1,4 +1,5 @@
 import { hasTemplateVariables } from "../utils/template"
+import { DiscoveryEngine } from "./core/discovery-engine"
 import {
   findGeminiInput,
   GEMINI_INPUT_SELECTOR,
@@ -6,12 +7,14 @@ import {
 } from "./gemini-elements"
 import {
   cleanTemplateBracketsInInput,
-  dispatchInputEvent
+  dispatchInputEvent,
+  setNativeInputValue
 } from "./gemini-input-sync"
 import {
   getGeminiInputText,
   getInputSelectionOffsets,
-  setCollapsedInputCursor
+  setCollapsedInputCursor,
+  setContentEditableSelection
 } from "./gemini-selection"
 import {
   isVariableModified,
@@ -22,13 +25,23 @@ import { TemplateHighlighter } from "./TemplateHighlighter"
 
 /**
  * Intercepts send triggers (click, mousedown, pointerdown) to strip template brackets
- * across all Gemini input elements before the message is sent.
+ * across all input elements (Gemini, ChatGPT, Claude, DeepSeek, Generic) before the message is sent.
  */
 export function handleGeminiSendTrigger(
   event: Event,
   explicitInput: HTMLElement | null = null
 ): boolean {
-  if (isGeminiSendButton(event.target)) {
+  const target = event.target
+  const isSubmitBtn =
+    isGeminiSendButton(target) ||
+    (explicitInput &&
+      DiscoveryEngine.findSubmitButton(explicitInput)?.contains(
+        target as Node
+      )) ||
+    (target instanceof Element &&
+      Boolean(target.closest('button[type="submit"]')))
+
+  if (isSubmitBtn) {
     let anyCleaned = false
 
     if (explicitInput && cleanTemplateBracketsInInput(explicitInput)) {
@@ -44,6 +57,18 @@ export function handleGeminiSendTrigger(
           anyCleaned = true
         }
       })
+
+      if (
+        document.activeElement instanceof HTMLElement &&
+        cleanTemplateBracketsInInput(document.activeElement)
+      ) {
+        anyCleaned = true
+      }
+
+      const discovered = DiscoveryEngine.findInput()
+      if (discovered && cleanTemplateBracketsInInput(discovered)) {
+        anyCleaned = true
+      }
     }
 
     return anyCleaned
@@ -164,11 +189,9 @@ export function handleTemplateVariableTyping(
       event.stopPropagation()
       const before = text.slice(0, currentVar.fullStart)
       const after = text.slice(currentVar.fullEnd)
-      inputElement.value = before + "{{}}" + after
+      setNativeInputValue(inputElement, before + "{{}}" + after)
       const newCursorPos = currentVar.fullStart + 2
       inputElement.setSelectionRange(newCursorPos, newCursorPos)
-      inputElement.dispatchEvent(new Event("input", { bubbles: true }))
-      inputElement.dispatchEvent(new Event("change", { bubbles: true }))
       return true
     }
 
@@ -178,45 +201,60 @@ export function handleTemplateVariableTyping(
       const char = event.key
       const before = text.slice(0, currentVar.fullStart)
       const after = text.slice(currentVar.fullEnd)
-      inputElement.value = before + `{{${char}}}` + after
+      setNativeInputValue(inputElement, before + `{{${char}}}` + after)
       const newCursorPos = currentVar.fullStart + 2 + char.length
       inputElement.setSelectionRange(newCursorPos, newCursorPos)
-      inputElement.dispatchEvent(new Event("input", { bubbles: true }))
-      inputElement.dispatchEvent(new Event("change", { bubbles: true }))
       return true
     }
   } else {
-    // Contenteditable fallback (e.g. Quill without span wrapper)
-    if (isBackspaceOrDelete) {
-      event.preventDefault()
-      event.stopPropagation()
-      const before = text.slice(0, currentVar.fullStart)
-      const after = text.slice(currentVar.fullEnd)
-      const newText = before + "{{}}" + after
-      const paragraph = inputElement.querySelector("p")
-      const targetContainer = paragraph ?? inputElement
-      targetContainer.textContent = newText
-      const newCursorPos = currentVar.fullStart + 2
-      setCollapsedInputCursor(inputElement, newCursorPos)
-      dispatchInputEvent(inputElement, "")
-      return true
+    // Contenteditable fallback (e.g. ProseMirror / ChatGPT / Claude / Quill)
+    event.preventDefault()
+    event.stopPropagation()
+
+    const char = isBackspaceOrDelete ? "" : event.key
+    const replacement = isBackspaceOrDelete ? "{{}}" : `{{${char}}}`
+    const newCursorPos =
+      currentVar.fullStart + 2 + (isBackspaceOrDelete ? 0 : char.length)
+
+    let execSuccess = false
+    try {
+      inputElement.focus()
+      const selected = setContentEditableSelection(
+        inputElement,
+        currentVar.fullStart,
+        currentVar.fullEnd
+      )
+      if (
+        selected &&
+        typeof document !== "undefined" &&
+        typeof document.execCommand === "function"
+      ) {
+        execSuccess = document.execCommand("insertText", false, replacement)
+      }
+    } catch {
+      execSuccess = false
     }
 
-    if (isPrintable) {
-      event.preventDefault()
-      event.stopPropagation()
-      const char = event.key
+    if (!execSuccess) {
       const before = text.slice(0, currentVar.fullStart)
       const after = text.slice(currentVar.fullEnd)
-      const newText = before + `{{${char}}}` + after
+      const newText = before + replacement + after
       const paragraph = inputElement.querySelector("p")
       const targetContainer = paragraph ?? inputElement
       targetContainer.textContent = newText
-      const newCursorPos = currentVar.fullStart + 2 + char.length
-      setCollapsedInputCursor(inputElement, newCursorPos)
-      dispatchInputEvent(inputElement, char)
-      return true
     }
+
+    setCollapsedInputCursor(inputElement, newCursorPos)
+    dispatchInputEvent(inputElement, char)
+
+    const updatedText = getGeminiInputText(inputElement)
+    const updatedVars = TemplateHighlighter.findVariablesInText(updatedText)
+    TemplateHighlighter.applyCustomHighlights(
+      inputElement,
+      updatedVars,
+      currentVar.index
+    )
+    return true
   }
 
   return false
@@ -288,15 +326,16 @@ export function handleGeminiTemplatePaste(event: ClipboardEvent): boolean {
       modifiedVariableIndices.add(currentVar.index)
       const before = text.slice(0, currentVar.fullStart)
       const after = text.slice(currentVar.fullEnd)
-      inputElement.value = before + `{{${pastedText}}}` + after
+      setNativeInputValue(
+        inputElement,
+        before + `{{${pastedText}}}` + after
+      )
       const newPos = currentVar.fullStart + 2 + pastedText.length
       inputElement.setSelectionRange(newPos, newPos)
-      inputElement.dispatchEvent(new Event("input", { bubbles: true }))
-      inputElement.dispatchEvent(new Event("change", { bubbles: true }))
       return true
     }
   } else {
-    // Contenteditable fallback paste
+    // Contenteditable fallback paste (ProseMirror / ChatGPT / Claude)
     const text = getGeminiInputText(inputElement)
     const vars = TemplateHighlighter.findVariablesInText(text)
     const selection = getInputSelectionOffsets(inputElement)
@@ -311,15 +350,47 @@ export function handleGeminiTemplatePaste(event: ClipboardEvent): boolean {
         event.preventDefault()
         event.stopPropagation()
         modifiedVariableIndices.add(currentVar.index)
-        const before = text.slice(0, currentVar.fullStart)
-        const after = text.slice(currentVar.fullEnd)
-        const newText = before + `{{${pastedText}}}` + after
-        const paragraph = inputElement.querySelector("p")
-        const targetContainer = paragraph ?? inputElement
-        targetContainer.textContent = newText
+        const replacement = `{{${pastedText}}}`
         const newPos = currentVar.fullStart + 2 + pastedText.length
+
+        let execSuccess = false
+        try {
+          inputElement.focus()
+          const selected = setContentEditableSelection(
+            inputElement,
+            currentVar.fullStart,
+            currentVar.fullEnd
+          )
+          if (
+            selected &&
+            typeof document !== "undefined" &&
+            typeof document.execCommand === "function"
+          ) {
+            execSuccess = document.execCommand("insertText", false, replacement)
+          }
+        } catch {
+          execSuccess = false
+        }
+
+        if (!execSuccess) {
+          const before = text.slice(0, currentVar.fullStart)
+          const after = text.slice(currentVar.fullEnd)
+          const newText = before + replacement + after
+          const paragraph = inputElement.querySelector("p")
+          const targetContainer = paragraph ?? inputElement
+          targetContainer.textContent = newText
+        }
+
         setCollapsedInputCursor(inputElement, newPos)
         dispatchInputEvent(inputElement, pastedText)
+
+        const updatedText = getGeminiInputText(inputElement)
+        const updatedVars = TemplateHighlighter.findVariablesInText(updatedText)
+        TemplateHighlighter.applyCustomHighlights(
+          inputElement,
+          updatedVars,
+          currentVar.index
+        )
         return true
       }
     }
