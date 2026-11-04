@@ -4,16 +4,16 @@ import { describe, expect, it, vi } from "vitest"
 
 import AddNewBtn from "~src/components/AddNewBtn/AddNewBtn"
 import AuthForm from "~src/components/AuthForm/AuthForm"
+import BackendBadge from "~src/components/BackendBadge/BackendBadge"
 import Header from "~src/components/Header/Header"
 import PromptCard from "~src/components/PromptCard/PromptCard"
-import SortSelect from "~src/components/SortSelect/SortSelect"
-import TemplaGemLogo from "~src/components/TemplaGemLogo/TemplaGemLogo"
 import PromptIcon, {
   resolvePromptIconType
 } from "~src/components/PromptIcon/PromptIcon"
 import SearchField from "~src/components/SearchField/SearchField"
+import SortSelect from "~src/components/SortSelect/SortSelect"
+import TemplaGemLogo from "~src/components/TemplaGemLogo/TemplaGemLogo"
 import Btn from "~src/components/ui/Btn/Btn"
-import BackendBadge from "~src/components/BackendBadge/BackendBadge"
 import * as authModule from "~src/utils/auth"
 
 describe("UI & Presentational Components", () => {
@@ -217,7 +217,10 @@ describe("UI & Presentational Components", () => {
     const { unmount } = render(
       <div>
         <div data-testid="outside-element">Outside</div>
-        <SortSelect value="created-desc" onChange={onChange} />
+        <SortSelect
+          value="created-desc"
+          onChange={onChange}
+        />
       </div>
     )
 
@@ -248,7 +251,9 @@ describe("UI & Presentational Components", () => {
 
     // Open and select an option
     await user.click(trigger)
-    const titleAscBtn = screen.getByRole("button", { name: /alphabetical \(a → z\)/i })
+    const titleAscBtn = screen.getByRole("button", {
+      name: /alphabetical \(a → z\)/i
+    })
     await user.click(titleAscBtn)
     expect(onChange).toHaveBeenCalledWith("title-asc")
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
@@ -265,7 +270,12 @@ describe("AuthForm Component", () => {
     const registerSpy = vi.spyOn(authModule, "register")
     const loginSpy = vi.spyOn(authModule, "login")
 
-    render(<AuthForm onAuthSuccess={onAuthSuccess} enableRegistration />)
+    render(
+      <AuthForm
+        onAuthSuccess={onAuthSuccess}
+        enableRegistration
+      />
+    )
 
     // Default is register mode
     expect(
@@ -325,6 +335,24 @@ describe("AuthForm Component", () => {
       password: "Password1!"
     })
     expect(onAuthSuccess).toHaveBeenCalledTimes(1)
+  })
+
+  it("renders coming soon info banner when registration is disabled", () => {
+    render(
+      <AuthForm
+        onAuthSuccess={vi.fn()}
+        enableRegistration={false}
+      />
+    )
+
+    expect(screen.getByText("Registration is coming soon")).toBeInTheDocument()
+    expect(
+      screen.getByText(/you can continue locally without an account/i)
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "Sign Up" })
+    ).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Sign In" })).toBeInTheDocument()
   })
 
   it("renders AddNewBtn without onClick prop and handles click", async () => {
