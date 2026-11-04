@@ -6,6 +6,7 @@ import type { PlatformRule } from "../../../services/manifest/types"
 import { insertTextIntoGeminiInput } from "../../gemini-input-sync"
 import {
   getContentEditableSelectionOffsets,
+  isTextareaOrInput,
   setContentEditableSelection
 } from "../../gemini-selection"
 import {
@@ -44,7 +45,7 @@ export abstract class BaseAdapter implements ChatInputAdapter {
   getText(input?: HTMLElement | null): string {
     const el = input || this.findInput()
     if (!el) return ""
-    if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) {
+    if (isTextareaOrInput(el)) {
       return el.value
     }
     return el.innerText ?? el.textContent ?? ""
@@ -68,7 +69,7 @@ export abstract class BaseAdapter implements ChatInputAdapter {
     const el = input || this.findInput()
     if (!el) return null
 
-    if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) {
+    if (isTextareaOrInput(el)) {
       const start = el.selectionStart ?? 0
       const end = el.selectionEnd ?? 0
       return { start, end }
@@ -81,7 +82,7 @@ export abstract class BaseAdapter implements ChatInputAdapter {
     const el = input || this.findInput()
     if (!el) return
 
-    if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) {
+    if (isTextareaOrInput(el)) {
       el.focus()
       el.setSelectionRange(offset, offset)
       return

@@ -94,15 +94,36 @@ export function setContentEditableSelection(
 }
 
 /**
+ * Checks whether an element is a textarea or input element safely.
+ */
+export function isTextareaOrInput(
+  element: unknown
+): element is HTMLTextAreaElement | HTMLInputElement {
+  if (!element || typeof element !== "object") return false
+  const tagName = (element as HTMLElement).tagName?.toLowerCase()
+  if (tagName === "textarea" || tagName === "input") return true
+  if (
+    typeof HTMLTextAreaElement !== "undefined" &&
+    element instanceof HTMLTextAreaElement
+  ) {
+    return true
+  }
+  if (
+    typeof HTMLInputElement !== "undefined" &&
+    element instanceof HTMLInputElement
+  ) {
+    return true
+  }
+  return false
+}
+
+/**
  * Returns character offsets of current selection inside the input element.
  */
 export function getInputSelectionOffsets(
   element: HTMLElement
 ): { start: number; end: number } | null {
-  if (
-    element instanceof HTMLTextAreaElement ||
-    element instanceof HTMLInputElement
-  ) {
+  if (isTextareaOrInput(element)) {
     return {
       start: element.selectionStart ?? 0,
       end: element.selectionEnd ?? 0
@@ -120,10 +141,7 @@ export function setInputSelectionRange(
   end: number
 ): boolean {
   element.focus()
-  if (
-    element instanceof HTMLTextAreaElement ||
-    element instanceof HTMLInputElement
-  ) {
+  if (isTextareaOrInput(element)) {
     element.setSelectionRange(start, end)
     return true
   }
@@ -139,18 +157,8 @@ export function setCollapsedInputCursor(
   position: number
 ): boolean {
   element.focus()
-  const isTextArea =
-    typeof HTMLTextAreaElement !== "undefined" &&
-    element instanceof HTMLTextAreaElement
-  const isInputElement =
-    typeof HTMLInputElement !== "undefined" &&
-    element instanceof HTMLInputElement
-
-  if (isTextArea || isInputElement) {
-    ;(element as HTMLInputElement | HTMLTextAreaElement).setSelectionRange(
-      position,
-      position
-    )
+  if (isTextareaOrInput(element)) {
+    element.setSelectionRange(position, position)
     return true
   }
   return setContentEditableSelection(element, position, position)
@@ -160,10 +168,7 @@ export function setCollapsedInputCursor(
  * Extracts plain text from either textarea/input or contenteditable element.
  */
 export function getGeminiInputText(element: HTMLElement): string {
-  if (
-    element instanceof HTMLTextAreaElement ||
-    element instanceof HTMLInputElement
-  ) {
+  if (isTextareaOrInput(element)) {
     return element.value
   }
   return element.textContent ?? ""

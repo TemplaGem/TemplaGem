@@ -13,6 +13,7 @@ import {
 import {
   getGeminiInputText,
   getInputSelectionOffsets,
+  isTextareaOrInput,
   setCollapsedInputCursor,
   setContentEditableSelection
 } from "./gemini-selection"
@@ -184,10 +185,7 @@ export function handleTemplateVariableTyping(
 
   modifiedVariableIndices.add(currentVar.index)
 
-  if (
-    inputElement instanceof HTMLTextAreaElement ||
-    inputElement instanceof HTMLInputElement
-  ) {
+  if (isTextareaOrInput(inputElement)) {
     if (isBackspaceOrDelete) {
       event.preventDefault()
       event.stopPropagation()
@@ -310,10 +308,7 @@ export function handleGeminiTemplatePaste(event: ClipboardEvent): boolean {
     }
   }
 
-  if (
-    inputElement instanceof HTMLTextAreaElement ||
-    inputElement instanceof HTMLInputElement
-  ) {
+  if (isTextareaOrInput(inputElement)) {
     const text = inputElement.value
     const vars = TemplateHighlighter.findVariablesInText(text)
     const start = inputElement.selectionStart ?? 0

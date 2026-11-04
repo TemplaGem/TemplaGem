@@ -1,5 +1,9 @@
 import { hasTemplateVariables, stripTemplateBrackets } from "../utils/template"
-import { getGeminiInputText, setCollapsedInputCursor } from "./gemini-selection"
+import {
+  getGeminiInputText,
+  isTextareaOrInput,
+  setCollapsedInputCursor
+} from "./gemini-selection"
 import {
   highlightActiveVariableElement,
   resetModifiedTemplateVariables
@@ -89,9 +93,7 @@ export function setNativeInputValue(
 export function dispatchInputEvent(element: HTMLElement, data: string): void {
   isProgrammaticInsert = true
   try {
-    const isTextarea =
-      element instanceof HTMLTextAreaElement ||
-      element instanceof HTMLInputElement
+    const isTextarea = isTextareaOrInput(element)
     const richContainer = element.closest<HTMLElement>("rich-textarea")
     const target = !isTextarea && richContainer ? richContainer : element
 
@@ -132,10 +134,7 @@ export function cleanTemplateBracketsInInput(element: HTMLElement): boolean {
 
     const cleanedText = stripTemplateBrackets(currentText)
 
-    if (
-      element instanceof HTMLTextAreaElement ||
-      element instanceof HTMLInputElement
-    ) {
+    if (isTextareaOrInput(element)) {
       setNativeInputValue(element, cleanedText)
       resetModifiedTemplateVariables()
       TemplateHighlighter.clearCustomHighlights()
@@ -269,10 +268,7 @@ export function insertTextIntoGeminiInput(
     const vars = TemplateHighlighter.findVariablesInText(text)
     const hasVars = vars.length > 0
 
-    if (
-      element instanceof HTMLTextAreaElement ||
-      element instanceof HTMLInputElement
-    ) {
+    if (isTextareaOrInput(element)) {
       setNativeInputValue(element, text)
 
       if (hasVars) {
@@ -363,26 +359,30 @@ export function insertTextIntoGeminiInput(
 
     if (hasVars) {
       const setInitialCursor = () => {
-        highlightActiveVariableElement(element, 0)
-        const activeSpan = element.querySelector(
-          `.${TemplateHighlighter.ACTIVE_CLASS}`
-        )
-        if (
-          activeSpan &&
-          activeSpan.firstChild &&
-          typeof window !== "undefined"
-        ) {
-          const sel = window.getSelection()
-          if (sel) {
-            const range = document.createRange()
-            range.setStart(activeSpan.firstChild, 2)
-            range.setEnd(activeSpan.firstChild, 2)
-            sel.removeAllRanges()
-            sel.addRange(range)
-            return
+        try {
+          highlightActiveVariableElement(element, 0)
+          const activeSpan = element.querySelector(
+            `.${TemplateHighlighter.ACTIVE_CLASS}`
+          )
+          if (
+            activeSpan &&
+            activeSpan.firstChild &&
+            typeof window !== "undefined"
+          ) {
+            const sel = window.getSelection()
+            if (sel) {
+              const range = document.createRange()
+              range.setStart(activeSpan.firstChild, 2)
+              range.setEnd(activeSpan.firstChild, 2)
+              sel.removeAllRanges()
+              sel.addRange(range)
+              return
+            }
           }
+          setCollapsedInputCursor(element, vars[0].innerEnd)
+        } catch {
+          // ignore cursor placement error if element was detached or test torn down
         }
-        setCollapsedInputCursor(element, vars[0].innerEnd)
       }
 
       setInitialCursor()
