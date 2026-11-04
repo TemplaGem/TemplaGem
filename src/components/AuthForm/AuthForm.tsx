@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from "react"
 import { LuEye, LuEyeOff } from "react-icons/lu"
+import { MdInfoOutline } from "react-icons/md"
 import * as z from "zod"
 
 import Btn from "~src/components/ui/Btn/Btn"
 import { IS_REGISTRATION_ENABLED } from "~src/utils/api-request"
 import { login, register } from "~src/utils/auth"
-import BackendBadge from "../BackendBadge/BackendBadge"
 
+import BackendBadge from "../BackendBadge/BackendBadge"
 import css from "./AuthForm.module.scss"
 
 type AuthMode = "login" | "register"
@@ -110,6 +111,26 @@ export default function AuthForm({
             onClick={() => handleModeChange("register")}>
             Sign Up
           </button>
+        </div>
+      )}
+
+      {!enableRegistration && (
+        <div
+          className={css.infoBanner}
+          role="status">
+          <MdInfoOutline
+            className={css.infoBannerIcon}
+            aria-hidden="true"
+          />
+          <div className={css.infoBannerContent}>
+            <span className={css.infoBannerTitle}>
+              Registration is coming soon
+            </span>
+            <span className={css.infoBannerText}>
+              Account registration is coming soon. You can continue locally
+              without an account.
+            </span>
+          </div>
         </div>
       )}
 

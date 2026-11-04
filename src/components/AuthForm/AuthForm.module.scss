@@ -47,6 +47,44 @@
   }
 }
 
+.infoBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: $space-md;
+  padding: 10px 14px;
+  background-color: $accent-soft;
+  border: $border-width solid $accent-border;
+  border-radius: $radius-xl;
+  box-sizing: border-box;
+}
+
+.infoBannerIcon {
+  width: 18px;
+  height: 18px;
+  color: $accent-color;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.infoBannerContent {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.infoBannerTitle {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  color: $text-primary;
+  line-height: $line-height-sm;
+}
+
+.infoBannerText {
+  font-size: $font-size-xs;
+  line-height: $line-height-sm;
+  color: $text-secondary;
+}
+
 .form {
   display: flex;
   flex-direction: column;
