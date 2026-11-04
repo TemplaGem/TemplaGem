@@ -11,12 +11,14 @@
   border-radius: $radius-sm;
   padding: 0 $space-xs;
   font-weight: $font-weight-semibold;
-  display: inline;
+  display: inline-block;
+  line-height: 1.35;
   transition:
     background-color $transition-fast,
     color $transition-fast,
     border-color $transition-fast,
-    box-shadow $transition-fast;
+    box-shadow $transition-fast,
+    transform $transition-fast;
 
   :global([data-theme="dark"]) &,
   :global(body.dark-theme) &,
@@ -30,18 +32,27 @@
 
 .ph-template-variable-active {
   color: var(--color-primary-700, #{$color-primary-700});
-  background-color: rgba(37, 99, 235, 0.26);
+  background-color: rgba(37, 99, 235, 0.28);
   border-color: var(--color-primary-600, #{$color-primary-600});
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.38);
+  box-shadow:
+    0 1px 3px rgba(37, 99, 235, 0.24),
+    0 3px 8px rgba(37, 99, 235, 0.18),
+    0 0 0 2px rgba(37, 99, 235, 0.42);
+  transform: translateY(-1px);
+  position: relative;
+  z-index: 1;
 
   :global([data-theme="dark"]) &,
   :global(body.dark-theme) &,
   :global(html[data-theme="dark"]) &,
   :global(html.dark) & {
     color: #93c5fd;
-    background-color: rgba(59, 130, 246, 0.36);
+    background-color: rgba(59, 130, 246, 0.38);
     border-color: var(--color-primary-400, #{$color-primary-500});
-    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.48);
+    box-shadow:
+      0 1px 4px rgba(0, 0, 0, 0.5),
+      0 4px 10px rgba(59, 130, 246, 0.32),
+      0 0 0 2px rgba(59, 130, 246, 0.52);
   }
 }
 
