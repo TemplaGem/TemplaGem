@@ -33,6 +33,10 @@ export function getPromptId(prompt: IPrompt): string {
   return ""
 }
 
+export function isMongoObjectId(id: string): boolean {
+  return /^[0-9a-fA-F]{24}$/.test(id)
+}
+
 function isNetworkError(err: unknown): boolean {
   if (err instanceof z.ZodError) return false
   const msg = err instanceof Error ? err.message : String(err)
@@ -45,20 +49,58 @@ function isNetworkError(err: unknown): boolean {
   )
 }
 
-function isLocalOrGuestFallback(err: unknown, prompt: IPrompt | null): boolean {
+export function isLocalOrGuestFallback(
+  err: unknown,
+  prompt: IPrompt | null,
+  promptId?: string
+): boolean {
   if (isNetworkError(err)) return true
   const isGuest =
     typeof window !== "undefined" &&
     window.localStorage.getItem(GUEST_MODE_STORAGE_KEY) === "true"
-  if (isGuest || Boolean(prompt?.clientTempId)) {
-    return !(err instanceof z.ZodError)
+
+  const id = promptId ?? (prompt ? getPromptId(prompt) : "")
+  const isLocalPrompt =
+    isGuest || Boolean(prompt?.clientTempId) || !isMongoObjectId(id)
+
+  if (err instanceof z.ZodError) {
+    // If the error was because promptId is not a MongoDB ObjectId,
+    // and this prompt is a local/guest/seeded prompt without a server ObjectId,
+    // we safely fall back to local storage unless there are content validation errors (title, body, tags, icon).
+    if (isLocalPrompt) {
+      const hasContentError = err.issues.some((issue) => {
+        const field = issue.path[0]
+        return (
+          field === "title" ||
+          field === "body" ||
+          field === "tags" ||
+          field === "icon"
+        )
+      })
+      if (hasContentError) {
+        return false
+      }
+      return true
+    }
+    return false
   }
+
+  // Non-Zod errors (network rejections, server errors) fallback only for confirmed guest/clientTempId
+  if (isGuest || Boolean(prompt?.clientTempId)) {
+    return true
+  }
+
   return false
 }
 
-function formatError(err: unknown, fallback: string): string {
+export function formatError(err: unknown, fallback: string): string {
   if (err instanceof z.ZodError) {
-    return err.issues[0]?.message || "Validation error"
+    // Prefer content issues (title, body, tags, icon) over promptId issue
+    const contentIssue = err.issues.find(
+      (issue) => issue.path[0] !== "promptId"
+    )
+    const firstIssue = contentIssue ?? err.issues[0]
+    return firstIssue?.message || "Validation error"
   }
   if (err instanceof Error) {
     return err.message
@@ -159,7 +201,7 @@ export function usePromptDetails({
           await updatePromptBody({ promptId, body: trimmedBody })
         }
       } catch (networkErr) {
-        if (!isLocalOrGuestFallback(networkErr, currentPrompt)) {
+        if (!isLocalOrGuestFallback(networkErr, currentPrompt, promptId)) {
           throw networkErr
         }
       }
@@ -201,7 +243,7 @@ export function usePromptDetails({
       try {
         await deletePrompt({ promptId })
       } catch (networkErr) {
-        if (!isLocalOrGuestFallback(networkErr, currentPrompt)) {
+        if (!isLocalOrGuestFallback(networkErr, currentPrompt, promptId)) {
           throw networkErr
         }
       }
@@ -237,7 +279,7 @@ export function usePromptDetails({
       try {
         await updatePromptIcon({ promptId: id, icon: newIcon })
       } catch (networkErr) {
-        if (!isLocalOrGuestFallback(networkErr, currentPrompt)) {
+        if (!isLocalOrGuestFallback(networkErr, currentPrompt, id)) {
           throw networkErr
         }
       }
