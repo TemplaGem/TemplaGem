@@ -165,8 +165,9 @@ export const GeminiPromptsOverlayContent: React.FC = () => {
         left: `${position.left}px`,
         width: `${position.width}px`,
         ...(isDockedAbove
-          ? { bottom: `${position.bottom}px` }
-          : { top: `${position.top}px` }),
+          ? { bottom: `${position.bottom}px`, top: "auto" }
+          : { top: `${position.top}px`, bottom: "auto" }),
+        ...(position.maxHeight ? { maxHeight: `${position.maxHeight}px` } : {}),
         ...platformCssVariables
       } as React.CSSProperties}
       role="dialog"

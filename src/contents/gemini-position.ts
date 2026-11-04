@@ -9,6 +9,7 @@ export interface GeminiPopoverPosition {
   left: number
   width: number
   dockedAbove: boolean
+  maxHeight?: number
 }
 
 /**
@@ -29,8 +30,25 @@ export function computeGeminiPopoverPosition(
       ? window.innerHeight
       : 768
 
-  const placeAbove =
-    targetRect.top >= POPOVER_ESTIMATED_HEIGHT_PX + VIEWPORT_MARGIN_PX
+  const requiredAbove =
+    POPOVER_ESTIMATED_HEIGHT_PX + POPOVER_OFFSET_PX + VIEWPORT_MARGIN_PX
+  const spaceAbove = targetRect.top - POPOVER_OFFSET_PX - VIEWPORT_MARGIN_PX
+  const spaceBelow =
+    viewportHeight - targetRect.bottom - POPOVER_OFFSET_PX - VIEWPORT_MARGIN_PX
+
+  const canFitAbove = targetRect.top >= requiredAbove
+
+  // Prefer placing above if it fits completely above.
+  // If it does not fit above, prefer below if below has reasonable space (>= 180px),
+  // otherwise fallback to the side with more space.
+  let placeAbove: boolean
+  if (canFitAbove) {
+    placeAbove = true
+  } else if (spaceBelow >= 180) {
+    placeAbove = false
+  } else {
+    placeAbove = spaceAbove >= spaceBelow
+  }
 
   // Compute docked width matching container, clamped to viewport margins
   const width = Math.min(
@@ -45,6 +63,8 @@ export function computeGeminiPopoverPosition(
   const left = Math.min(Math.max(VIEWPORT_MARGIN_PX, targetRect.left), maxLeft)
 
   if (placeAbove) {
+    const maxAvailableHeight = Math.max(160, spaceAbove)
+    const maxHeight = Math.min(360, maxAvailableHeight)
     const bottom = Math.max(
       VIEWPORT_MARGIN_PX,
       viewportHeight - targetRect.top + POPOVER_OFFSET_PX
@@ -58,15 +78,19 @@ export function computeGeminiPopoverPosition(
       bottom,
       left,
       width,
-      dockedAbove: true
+      dockedAbove: true,
+      maxHeight
     }
   }
 
+  const maxAvailableHeight = Math.max(160, spaceBelow)
+  const maxHeight = Math.min(360, maxAvailableHeight)
   const top = targetRect.bottom + POPOVER_OFFSET_PX
   return {
     top,
     left,
     width,
-    dockedAbove: false
+    dockedAbove: false,
+    maxHeight
   }
 }

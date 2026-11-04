@@ -211,6 +211,25 @@ describe("gemini-dom module", () => {
       expect(pos.left).toBe(200)
       expect(pos.bottom).toBeDefined()
     })
+
+    it("flips below input when vertically centered in viewport without enough room above (e.g. DeepSeek new chat)", () => {
+      const pos = computeGeminiPopoverPosition({
+        top: 350,
+        bottom: 430,
+        left: 200,
+        right: 800,
+        width: 600,
+        height: 80,
+        x: 200,
+        y: 350,
+        toJSON: () => ({})
+      })
+
+      expect(pos.dockedAbove).toBe(false)
+      expect(pos.top).toBe(430 + POPOVER_OFFSET_PX)
+      expect(pos.maxHeight).toBeDefined()
+      expect(pos.top + (pos.maxHeight ?? 0)).toBeLessThanOrEqual(768)
+    })
   })
 
   describe("insertTextIntoGeminiInput", () => {
