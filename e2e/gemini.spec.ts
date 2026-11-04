@@ -156,6 +156,16 @@ test.describe("Gemini Page Content Script Integration (E2E)", () => {
     // Reload Popup so it initializes from localStorage and syncs to chrome.storage.local
     await popupPage.reload({ waitUntil: "domcontentloaded" })
     await expect(popupPage.getByText("Code Review Assistant")).toBeVisible()
+    await popupPage.waitForFunction(async () => {
+      return new Promise<boolean>((resolve) => {
+        chrome.storage.local.get("templagem_prompts_cache", (data) => {
+          resolve(
+            Array.isArray(data.templagem_prompts_cache) &&
+              data.templagem_prompts_cache.length > 0
+          )
+        })
+      })
+    })
     await popupPage.close()
 
     // Focus the Gemini editor and verify the Gemini overlay sees the login and shows prompts
