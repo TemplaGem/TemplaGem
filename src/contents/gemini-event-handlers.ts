@@ -34,12 +34,16 @@ export function handleGeminiSendTrigger(
   const target = event.target
   const isSubmitBtn =
     isGeminiSendButton(target) ||
+    (target instanceof Element &&
+      Boolean(
+        target.closest(
+          'button[type="submit"], [data-testid*="send" i], [aria-label*="send" i], [aria-label*="отправ" i]'
+        )
+      )) ||
     (explicitInput &&
       DiscoveryEngine.findSubmitButton(explicitInput)?.contains(
         target as Node
-      )) ||
-    (target instanceof Element &&
-      Boolean(target.closest('button[type="submit"]')))
+      ))
 
   if (isSubmitBtn) {
     let anyCleaned = false

@@ -196,11 +196,26 @@ export function cleanTemplateBracketsInInput(element: HTMLElement): boolean {
 
     // 3. Fallback direct DOM update (if execCommand failed or text still has template braces)
     if (!execSuccess || hasTemplateVariables(getGeminiInputText(element))) {
-      const paragraph = element.querySelector("p")
-      if (paragraph) {
-        paragraph.textContent = cleanedText
-      } else {
-        element.textContent = cleanedText
+      const spans = element.querySelectorAll<HTMLElement>(
+        `.${TemplateHighlighter.VARIABLE_CLASS}`
+      )
+      spans.forEach((span) => {
+        const parent = span.parentNode
+        if (parent) {
+          const textNode = document.createTextNode(
+            stripTemplateBrackets(span.textContent ?? "")
+          )
+          parent.replaceChild(textNode, span)
+        }
+      })
+
+      if (hasTemplateVariables(getGeminiInputText(element))) {
+        const paragraph = element.querySelector("p")
+        if (paragraph) {
+          paragraph.textContent = cleanedText
+        } else {
+          element.textContent = cleanedText
+        }
       }
     }
 
@@ -303,7 +318,28 @@ export function insertTextIntoGeminiInput(
     if (hasVars) {
       TemplateHighlighter.appendTemplateNodes(targetContainer, text)
     } else {
-      targetContainer.textContent = text
+      let inserted = false
+      if (
+        typeof document !== "undefined" &&
+        typeof document.execCommand === "function"
+      ) {
+        try {
+          element.focus()
+          const sel = window.getSelection()
+          if (sel) {
+            const range = document.createRange()
+            range.selectNodeContents(element)
+            sel.removeAllRanges()
+            sel.addRange(range)
+            inserted = document.execCommand("insertText", false, text)
+          }
+        } catch {
+          inserted = false
+        }
+      }
+      if (!inserted) {
+        targetContainer.textContent = text
+      }
     }
 
     const richContainer = element.closest<HTMLElement>("rich-textarea")
