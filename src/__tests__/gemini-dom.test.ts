@@ -23,6 +23,7 @@ import {
   modifiedVariableIndices,
   POPOVER_ESTIMATED_HEIGHT_PX,
   POPOVER_OFFSET_PX,
+  VIEWPORT_MARGIN_PX,
   resetModifiedTemplateVariables,
   setCollapsedInputCursor,
   setContentEditableSelection,
@@ -212,7 +213,7 @@ describe("gemini-dom module", () => {
       expect(pos.bottom).toBeDefined()
     })
 
-    it("flips below input when vertically centered in viewport without enough room above (e.g. DeepSeek new chat)", () => {
+    it("docks above input when vertically centered in viewport and clamps maxHeight to prevent top overflow", () => {
       const pos = computeGeminiPopoverPosition({
         top: 350,
         bottom: 430,
@@ -225,10 +226,12 @@ describe("gemini-dom module", () => {
         toJSON: () => ({})
       })
 
-      expect(pos.dockedAbove).toBe(false)
-      expect(pos.top).toBe(430 + POPOVER_OFFSET_PX)
-      expect(pos.maxHeight).toBeDefined()
-      expect(pos.top + (pos.maxHeight ?? 0)).toBeLessThanOrEqual(768)
+      expect(pos.dockedAbove).toBe(true)
+      expect(pos.bottom).toBeDefined()
+      expect(pos.maxHeight).toBe(350 - POPOVER_OFFSET_PX - VIEWPORT_MARGIN_PX)
+      // Top boundary of popover is guaranteed to be at least VIEWPORT_MARGIN_PX from top of screen
+      const topBoundary = 768 - (pos.bottom ?? 0) - (pos.maxHeight ?? 0)
+      expect(topBoundary).toBeGreaterThanOrEqual(VIEWPORT_MARGIN_PX)
     })
   })
 

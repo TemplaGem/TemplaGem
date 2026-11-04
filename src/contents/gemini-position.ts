@@ -30,25 +30,14 @@ export function computeGeminiPopoverPosition(
       ? window.innerHeight
       : 768
 
-  const requiredAbove =
-    POPOVER_ESTIMATED_HEIGHT_PX + POPOVER_OFFSET_PX + VIEWPORT_MARGIN_PX
   const spaceAbove = targetRect.top - POPOVER_OFFSET_PX - VIEWPORT_MARGIN_PX
   const spaceBelow =
     viewportHeight - targetRect.bottom - POPOVER_OFFSET_PX - VIEWPORT_MARGIN_PX
 
-  const canFitAbove = targetRect.top >= requiredAbove
-
-  // Prefer placing above if it fits completely above.
-  // If it does not fit above, prefer below if below has reasonable space (>= 180px),
-  // otherwise fallback to the side with more space.
-  let placeAbove: boolean
-  if (canFitAbove) {
-    placeAbove = true
-  } else if (spaceBelow >= 180) {
-    placeAbove = false
-  } else {
-    placeAbove = spaceAbove >= spaceBelow
-  }
+  // In chat applications, the popover docks directly above the composer input.
+  // Dock above whenever there is room for at least a compact popover (>= 160px).
+  // Only flip below if space above is less than 160px and space below is larger.
+  const placeAbove = spaceAbove >= 160 || spaceAbove >= spaceBelow
 
   // Compute docked width matching container, clamped to viewport margins
   const width = Math.min(
