@@ -678,6 +678,46 @@ describe("gemini-dom module", () => {
       expect(span.getAttribute("data-ph-modified")).toBe("true")
     })
 
+    it("erases placeholder name in contenteditable without spans (ProseMirror/ChatGPT/Claude fallback) on first keystroke", () => {
+      const editor = document.createElement("div")
+      editor.setAttribute("contenteditable", "true")
+      editor.textContent = "Translate {{word}} to {{lang}}"
+      document.body.appendChild(editor)
+
+      // Place selection inside {{word}} (offset 12 is inside "word")
+      setContentEditableSelection(editor, 12, 12)
+
+      const keyEvt = new KeyboardEvent("keydown", {
+        key: "X",
+        bubbles: true,
+        cancelable: true
+      })
+      Object.defineProperty(keyEvt, "target", { value: editor })
+
+      const handled = handleGeminiTemplateKeyDown(keyEvt)
+      expect(handled).toBe(true)
+      expect(keyEvt.defaultPrevented).toBe(true)
+      expect(editor.textContent).toBe("Translate {{X}} to {{lang}}")
+    })
+
+    it("cleans template brackets via handleGeminiSendTrigger using DiscoveryEngine submit button", () => {
+      const form = document.createElement("form")
+      const input = document.createElement("textarea")
+      input.value = "Draft email about {{topic}}"
+      const submitBtn = document.createElement("button")
+      submitBtn.type = "submit"
+      form.appendChild(input)
+      form.appendChild(submitBtn)
+      document.body.appendChild(form)
+
+      const clickEvt = new MouseEvent("click", { bubbles: true })
+      Object.defineProperty(clickEvt, "target", { value: submitBtn })
+
+      const cleaned = handleGeminiSendTrigger(clickEvt, input)
+      expect(cleaned).toBe(true)
+      expect(input.value).toBe("Draft email about topic")
+    })
+
     it("handles contenteditable selection offsets and setting ranges", () => {
       const editor = document.createElement("div")
       editor.setAttribute("contenteditable", "true")

@@ -48,6 +48,9 @@ export function highlightActiveVariableElement(
   activeIdx: number
 ): void {
   TemplateHighlighter.highlightActive(container, activeIdx)
+  const text = getGeminiInputText(container)
+  const vars = TemplateHighlighter.findVariablesInText(text)
+  TemplateHighlighter.applyCustomHighlights(container, vars, activeIdx)
 }
 
 /**

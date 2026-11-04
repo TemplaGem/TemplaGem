@@ -13,6 +13,77 @@ export function setProgrammaticInsert(value: boolean): void {
 }
 
 /**
+ * Sets input/textarea value through the native prototype descriptor setter.
+ * This guarantees that React Fiber / synthetic event value trackers (e.g. on DeepSeek,
+ * ChatGPT, and Claude) properly detect the change and do not suppress the input event.
+ */
+export function setNativeInputValue(
+  element: HTMLTextAreaElement | HTMLInputElement,
+  value: string
+): void {
+  isProgrammaticInsert = true
+  try {
+    const isTextArea =
+      typeof HTMLTextAreaElement !== "undefined" &&
+      element instanceof HTMLTextAreaElement
+    const isInput =
+      typeof HTMLInputElement !== "undefined" &&
+      element instanceof HTMLInputElement
+
+    let nativeSetter: ((v: string) => void) | undefined
+
+    if (
+      isTextArea &&
+      typeof window !== "undefined" &&
+      window.HTMLTextAreaElement
+    ) {
+      nativeSetter = Object.getOwnPropertyDescriptor(
+        window.HTMLTextAreaElement.prototype,
+        "value"
+      )?.set
+    } else if (
+      isInput &&
+      typeof window !== "undefined" &&
+      window.HTMLInputElement
+    ) {
+      nativeSetter = Object.getOwnPropertyDescriptor(
+        window.HTMLInputElement.prototype,
+        "value"
+      )?.set
+    }
+
+    if (nativeSetter) {
+      nativeSetter.call(element, value)
+    } else {
+      element.value = value
+    }
+  } catch {
+    element.value = value
+  }
+
+  const inputEvent =
+    typeof InputEvent === "function"
+      ? new InputEvent("input", {
+          bubbles: true,
+          cancelable: true,
+          data: value,
+          inputType: "insertText"
+        })
+      : new Event("input", { bubbles: true })
+
+  element.dispatchEvent(inputEvent)
+  element.dispatchEvent(new Event("change", { bubbles: true }))
+
+  if (typeof setTimeout === "function") {
+    setTimeout(() => {
+      isProgrammaticInsert = false
+    }, 50)
+  } else {
+    isProgrammaticInsert = false
+  }
+}
+
+/**
  * Helper to dispatch an input event and change event on an input element.
  */
 export function dispatchInputEvent(element: HTMLElement, data: string): void {
@@ -65,9 +136,10 @@ export function cleanTemplateBracketsInInput(element: HTMLElement): boolean {
       element instanceof HTMLTextAreaElement ||
       element instanceof HTMLInputElement
     ) {
-      element.value = cleanedText
-      element.dispatchEvent(new Event("input", { bubbles: true }))
-      element.dispatchEvent(new Event("change", { bubbles: true }))
+      setNativeInputValue(element, cleanedText)
+      resetModifiedTemplateVariables()
+      TemplateHighlighter.clearCustomHighlights()
+      TemplateHighlighter.removeHighlightClasses(element)
       return true
     }
 
@@ -124,13 +196,32 @@ export function cleanTemplateBracketsInInput(element: HTMLElement): boolean {
 
     // 3. Fallback direct DOM update (if execCommand failed or text still has template braces)
     if (!execSuccess || hasTemplateVariables(getGeminiInputText(element))) {
-      const paragraph = element.querySelector("p")
-      if (paragraph) {
-        paragraph.textContent = cleanedText
-      } else {
-        element.textContent = cleanedText
+      const spans = element.querySelectorAll<HTMLElement>(
+        `.${TemplateHighlighter.VARIABLE_CLASS}`
+      )
+      spans.forEach((span) => {
+        const parent = span.parentNode
+        if (parent) {
+          const textNode = document.createTextNode(
+            stripTemplateBrackets(span.textContent ?? "")
+          )
+          parent.replaceChild(textNode, span)
+        }
+      })
+
+      if (hasTemplateVariables(getGeminiInputText(element))) {
+        const paragraph = element.querySelector("p")
+        if (paragraph) {
+          paragraph.textContent = cleanedText
+        } else {
+          element.textContent = cleanedText
+        }
       }
     }
+
+    TemplateHighlighter.clearCustomHighlights()
+    TemplateHighlighter.removeHighlightClasses(element)
+    resetModifiedTemplateVariables()
 
     // 4. Dispatch InputEvent and change event for framework reactivity
     const inputEvent =
@@ -182,9 +273,7 @@ export function insertTextIntoGeminiInput(
       element instanceof HTMLTextAreaElement ||
       element instanceof HTMLInputElement
     ) {
-      element.value = text
-      element.dispatchEvent(new Event("input", { bubbles: true }))
-      element.dispatchEvent(new Event("change", { bubbles: true }))
+      setNativeInputValue(element, text)
 
       if (hasVars) {
         setCollapsedInputCursor(element, vars[0].innerEnd)
@@ -229,7 +318,28 @@ export function insertTextIntoGeminiInput(
     if (hasVars) {
       TemplateHighlighter.appendTemplateNodes(targetContainer, text)
     } else {
-      targetContainer.textContent = text
+      let inserted = false
+      if (
+        typeof document !== "undefined" &&
+        typeof document.execCommand === "function"
+      ) {
+        try {
+          element.focus()
+          const sel = window.getSelection()
+          if (sel) {
+            const range = document.createRange()
+            range.selectNodeContents(element)
+            sel.removeAllRanges()
+            sel.addRange(range)
+            inserted = document.execCommand("insertText", false, text)
+          }
+        } catch {
+          inserted = false
+        }
+      }
+      if (!inserted) {
+        targetContainer.textContent = text
+      }
     }
 
     const richContainer = element.closest<HTMLElement>("rich-textarea")

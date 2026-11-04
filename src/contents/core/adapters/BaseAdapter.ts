@@ -3,6 +3,7 @@ import {
   type ResolvedPlatformTheme
 } from "../../../services/manifest/theme-utils"
 import type { PlatformRule } from "../../../services/manifest/types"
+import { insertTextIntoGeminiInput } from "../../gemini-input-sync"
 import {
   getContentEditableSelectionOffsets,
   setContentEditableSelection
@@ -55,7 +56,11 @@ export abstract class BaseAdapter implements ChatInputAdapter {
     this.insertText(text, el)
   }
 
-  abstract insertText(text: string, input?: HTMLElement | null): void
+  insertText(text: string, input?: HTMLElement | null): void {
+    const el = input || this.findInput()
+    if (!el) return
+    insertTextIntoGeminiInput(el, text)
+  }
 
   getSelectionOffsets(
     input?: HTMLElement | null
@@ -87,13 +92,18 @@ export abstract class BaseAdapter implements ChatInputAdapter {
 
   applyVariableHighlights(
     variables: TemplateVariableLocation[],
-    input?: HTMLElement | null
+    input?: HTMLElement | null,
+    activeIndex: number = -1
   ): void {
     const el = input || this.findInput()
     if (!el) return
 
     // Prefer non-destructive CSS Custom Highlight API
-    const applied = TemplateHighlighter.applyCustomHighlights(el, variables)
+    const applied = TemplateHighlighter.applyCustomHighlights(
+      el,
+      variables,
+      activeIndex
+    )
     if (!applied && el.isContentEditable) {
       // Fallback for environments lacking CSS.highlights
       TemplateHighlighter.applyHighlightClasses(el)
