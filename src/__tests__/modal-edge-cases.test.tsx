@@ -130,6 +130,71 @@ describe("Modal edge cases and error handling", () => {
         await screen.findByText("Failed to delete prompt")
       ).toBeInTheDocument()
     })
+
+    it("allows editing and saving a prompt with a UUID in local mode without MongoDB ObjectId error", async () => {
+      const user = userEvent.setup()
+      const localPrompt: IPrompt = {
+        _id: "c7b3d88e-1234-4abc-9def-0123456789ab",
+        clientTempId: "c7b3d88e-1234-4abc-9def-0123456789ab",
+        title: "Local Offline Prompt",
+        body: "Local body text",
+        tags: ["local"],
+        createdAt: new Date(),
+        updatedAt: new Date()
+      }
+
+      const onUpdated = vi.fn()
+      render(
+        <PromptDetailsModal
+          isOpen={true}
+          prompt={localPrompt}
+          onClose={vi.fn()}
+          onUpdated={onUpdated}
+        />
+      )
+
+      await user.click(screen.getByRole("button", { name: /^edit$/i }))
+      const titleInput = screen.getByPlaceholderText(/prompt title/i)
+      await user.clear(titleInput)
+      await user.type(titleInput, "Updated Local Prompt Title")
+      await user.click(screen.getByRole("button", { name: /save changes/i }))
+
+      // Should not throw "Prompt ID must be a valid MongoDB ObjectId"
+      expect(screen.queryByText(/valid MongoDB ObjectId/i)).not.toBeInTheDocument()
+      expect(onUpdated).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: "Updated Local Prompt Title"
+        })
+      )
+    })
+
+    it("displays content validation error (e.g. empty title) when saving in local mode", async () => {
+      const user = userEvent.setup()
+      const localPrompt: IPrompt = {
+        _id: "c7b3d88e-1234-4abc-9def-0123456789ab",
+        title: "Local Prompt",
+        body: "Local body",
+        tags: [],
+        createdAt: new Date(),
+        updatedAt: new Date()
+      }
+
+      render(
+        <PromptDetailsModal
+          isOpen={true}
+          prompt={localPrompt}
+          onClose={vi.fn()}
+        />
+      )
+
+      await user.click(screen.getByRole("button", { name: /^edit$/i }))
+      const titleInput = screen.getByPlaceholderText(/prompt title/i)
+      await user.clear(titleInput)
+      await user.click(screen.getByRole("button", { name: /save changes/i }))
+
+      expect(await screen.findByText("Title is required")).toBeInTheDocument()
+      expect(screen.queryByText(/valid MongoDB ObjectId/i)).not.toBeInTheDocument()
+    })
   })
 
   describe("SettingsPage edge cases", () => {
