@@ -59,8 +59,11 @@
       "alarms"
     ],
     "host_permissions": [
-      "https://*/*",
-      "http://localhost:4300/*"
+      "https://gemini.google.com/*",
+      "https://chatgpt.com/*",
+      "https://chat.openai.com/*",
+      "https://claude.ai/*",
+      "https://chat.deepseek.com/*"
     ]
   }
 }

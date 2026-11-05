@@ -6,7 +6,7 @@ import { ChatGPTAdapter } from "../contents/core/adapters/ChatGPTAdapter"
 import { ClaudeAdapter } from "../contents/core/adapters/ClaudeAdapter"
 import { DeepSeekAdapter } from "../contents/core/adapters/DeepSeekAdapter"
 import { GeminiAdapter } from "../contents/core/adapters/GeminiAdapter"
-import { TEMPLAGEM_GEMINI_ROOT_ID } from "../contents/gemini-elements"
+import { TEMPLAGEM_GEMINI_ROOT_ID } from "../contents/helpers/gemini-elements"
 import { usePlatformTheme } from "../contents/hooks/usePlatformTheme"
 import {
   ManifestService,

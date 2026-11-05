@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { TemplateHighlighter } from "../contents/TemplateHighlighter"
+import { TemplateHighlighter } from "../contents/helpers/TemplateHighlighter"
 
 describe("TemplateHighlighter", () => {
   beforeEach(() => {

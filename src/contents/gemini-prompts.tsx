@@ -7,7 +7,7 @@ import type { IPrompt } from "../types"
 import { GeminiHeader } from "./components/GeminiHeader"
 import { GeminiPromptList } from "./components/GeminiPromptList"
 import { GeminiStateView } from "./components/GeminiStateView"
-import { loadPromptsForContentScript } from "./gemini-api"
+import { loadPromptsForContentScript } from "./helpers/gemini-api"
 import {
   cleanTemplateBracketsInInput,
   computeGeminiPopoverPosition,
@@ -18,25 +18,25 @@ import {
   insertTextIntoGeminiInput,
   jumpToNextTemplateVariable,
   type GeminiPopoverPosition
-} from "./gemini-dom"
+} from "./helpers/gemini-dom"
 import {
   detectGeminiPageTheme,
   findGeminiInput,
   findGeminiInputContainer,
   GEMINI_INPUT_SELECTOR,
   getOrCreateGeminiRootContainer
-} from "./gemini-elements"
+} from "./helpers/gemini-elements"
 import { AdapterFactory } from "./core/adapters/AdapterFactory"
 import { DiscoveryEngine } from "./core/discovery-engine"
 import css from "./gemini-prompts.module.scss"
-import { createDefaultQueryClient } from "./gemini-query-client"
+import { createDefaultQueryClient } from "./helpers/gemini-query-client"
 import { useGeminiOverlayEvents } from "./hooks/useGeminiOverlayEvents"
 import { useGeminiPopoverPosition } from "./hooks/useGeminiPopoverPosition"
 import { useGeminiPromptFilters } from "./hooks/useGeminiPromptFilters"
 import { useGeminiPromptsQuery } from "./hooks/useGeminiPromptsQuery"
 import { usePlatformTheme } from "./hooks/usePlatformTheme"
 import { useThemeStorage } from "./hooks/useThemeStorage"
-import { TemplateHighlighter } from "./TemplateHighlighter"
+import { TemplateHighlighter } from "./helpers/TemplateHighlighter"
 
 import "./template-variables.scss"
 

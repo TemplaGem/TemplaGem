@@ -5,7 +5,7 @@ import {
   type ThemeMode,
   type ThemePreference
 } from "../../utils/theme"
-import { detectGeminiPageTheme } from "../gemini-elements"
+import { detectGeminiPageTheme } from "../helpers/gemini-elements"
 
 function resolveInitialTheme(
   initialTheme?: ThemeMode | ThemePreference

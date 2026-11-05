@@ -1,5 +1,5 @@
-import { hasTemplateVariables } from "../utils/template"
-import { DiscoveryEngine } from "./core/discovery-engine"
+import { hasTemplateVariables } from "../../utils/template"
+import { DiscoveryEngine } from "../core/discovery-engine"
 import {
   findGeminiInput,
   GEMINI_INPUT_SELECTOR,

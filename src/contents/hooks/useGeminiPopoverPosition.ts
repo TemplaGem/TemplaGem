@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
-import { findGeminiInput, findGeminiInputContainer } from "../gemini-elements"
+import { findGeminiInput, findGeminiInputContainer } from "../helpers/gemini-elements"
 import {
   computeGeminiPopoverPosition,
   type GeminiPopoverPosition
-} from "../gemini-position"
+} from "../helpers/gemini-position"
 
 export function useGeminiPopoverPosition(
   isOpen: boolean,

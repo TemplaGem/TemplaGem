@@ -1,5 +1,5 @@
-import type { ThemeMode } from "../utils/theme"
-import { DiscoveryEngine } from "./core/discovery-engine"
+import type { ThemeMode } from "../../utils/theme"
+import { DiscoveryEngine } from "../core/discovery-engine"
 
 export const GEMINI_INPUT_SELECTORS = [
   '.ql-editor[contenteditable="true"]',

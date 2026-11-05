@@ -1,5 +1,5 @@
 import type { PlatformRule } from "../../../services/manifest/types"
-import { insertTextIntoGeminiInput } from "../../gemini-input-sync"
+import { insertTextIntoGeminiInput } from "../../helpers/gemini-input-sync"
 import { BaseAdapter } from "./BaseAdapter"
 
 export class GeminiAdapter extends BaseAdapter {

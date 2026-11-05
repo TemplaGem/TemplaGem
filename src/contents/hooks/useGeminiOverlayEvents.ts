@@ -2,14 +2,14 @@ import { useEffect, useRef, type MutableRefObject, type RefObject } from "react"
 
 import type { IPrompt } from "../../types"
 import { hasTemplateVariables } from "../../utils/template"
-import { findGeminiInput } from "../gemini-elements"
+import { findGeminiInput } from "../helpers/gemini-elements"
 import {
   handleGeminiSendTrigger,
   handleGeminiTemplateKeyDown,
   handleGeminiTemplatePaste
-} from "../gemini-event-handlers"
-import { isProgrammaticInsert } from "../gemini-input-sync"
-import { getGeminiInputText } from "../gemini-selection"
+} from "../helpers/gemini-event-handlers"
+import { isProgrammaticInsert } from "../helpers/gemini-input-sync"
+import { getGeminiInputText } from "../helpers/gemini-selection"
 
 export interface UseGeminiOverlayEventsOptions {
   isOpen: boolean

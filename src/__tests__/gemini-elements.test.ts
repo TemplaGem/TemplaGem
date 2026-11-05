@@ -15,7 +15,7 @@ import {
   isGeminiRootContainer,
   isGeminiSendButton,
   TEMPLAGEM_GEMINI_ROOT_ID
-} from "../contents/gemini-elements"
+} from "../contents/helpers/gemini-elements"
 
 describe("gemini-elements module", () => {
   beforeEach(() => {

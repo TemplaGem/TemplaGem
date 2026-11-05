@@ -31,7 +31,7 @@ import {
   TEMPLAGEM_GEMINI_ROOT_ID,
   TEMPLAGEM_TEMPLATE_STYLE_ID,
   TemplateHighlighter
-} from "../contents/gemini-dom"
+} from "../contents/helpers/gemini-dom"
 
 describe("gemini-dom module", () => {
   beforeEach(() => {

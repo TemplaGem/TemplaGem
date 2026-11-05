@@ -9,7 +9,7 @@ import {
   type ResolvedPlatformTheme
 } from "../../services/manifest/theme-utils"
 import type { PlatformRule } from "../../services/manifest/types"
-import { TEMPLAGEM_GEMINI_ROOT_ID } from "../gemini-elements"
+import { TEMPLAGEM_GEMINI_ROOT_ID } from "../helpers/gemini-elements"
 
 export interface PlatformThemeHookResult {
   rule: PlatformRule | null

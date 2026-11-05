@@ -1,6 +1,6 @@
 import type { ResolvedPlatformTheme } from "../../services/manifest/theme-utils"
 import type { PlatformRule } from "../../services/manifest/types"
-import type { TemplateVariableLocation } from "../TemplateHighlighter"
+import type { TemplateVariableLocation } from "../helpers/TemplateHighlighter"
 
 export interface ChatInputAdapter {
   readonly platformId: string
