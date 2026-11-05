@@ -6,12 +6,12 @@ import {
   registerBackgroundMessageListener,
   TEMPLAGEM_GET_PROMPTS_MESSAGE
 } from "../background"
-import { loadPromptsForContentScript } from "../contents/gemini-api"
+import { loadPromptsForContentScript } from "../contents/helpers/gemini-api"
 import {
   POPOVER_OFFSET_PX,
   resetModifiedTemplateVariables,
   setProgrammaticInsert
-} from "../contents/gemini-dom"
+} from "../contents/helpers/gemini-dom"
 import GeminiPromptsOverlay, {
   computePopoverPosition,
   detectPageTheme,

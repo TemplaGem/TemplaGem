@@ -1,13 +1,13 @@
 import {
   TEMPLAGEM_GET_PROMPTS_MESSAGE,
   type GetPromptsResponse
-} from "../background"
+} from "../../background"
 import {
   fetchPrompts,
   LEGACY_PROMPTS_CACHE_STORAGE_KEY,
   PROMPTS_CACHE_STORAGE_KEY
-} from "../prompts-api"
-import type { IPrompt } from "../types"
+} from "../../prompts-api"
+import type { IPrompt } from "../../types"
 import {
   ACCESS_TOKEN_STORAGE_KEY,
   GUEST_MODE_STORAGE_KEY,
@@ -16,12 +16,12 @@ import {
   REFRESH_TOKEN_STORAGE_KEY,
   setAccessToken,
   setRefreshToken
-} from "../utils/auth"
+} from "../../utils/auth"
 import {
   THEME_STORAGE_KEY,
   type ThemeMode,
   type ThemePreference
-} from "../utils/theme"
+} from "../../utils/theme"
 
 export async function loadPromptsForContentScript(
   forceRefresh: boolean = false

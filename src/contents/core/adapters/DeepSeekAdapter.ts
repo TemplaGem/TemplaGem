@@ -2,11 +2,11 @@ import type { PlatformRule } from "../../../services/manifest/types"
 import {
   TemplateHighlighter,
   type TemplateVariableLocation
-} from "../../TemplateHighlighter"
+} from "../../helpers/TemplateHighlighter"
 import {
   isTextareaOrInput,
   setInputSelectionRange
-} from "../../gemini-selection"
+} from "../../helpers/gemini-selection"
 import { BaseAdapter } from "./BaseAdapter"
 
 export class DeepSeekAdapter extends BaseAdapter {

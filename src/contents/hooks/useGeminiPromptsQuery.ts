@@ -8,7 +8,7 @@ import {
   GUEST_MODE_STORAGE_KEY,
   REFRESH_TOKEN_STORAGE_KEY
 } from "../../utils/auth"
-import { loadPromptsForContentScript } from "../gemini-api"
+import { loadPromptsForContentScript } from "../helpers/gemini-api"
 
 export const GEMINI_PROMPTS_QUERY_KEY = ["gemini-prompts"] as const
 

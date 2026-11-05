@@ -1,4 +1,4 @@
-import { hasTemplateVariables, stripTemplateBrackets } from "../utils/template"
+import { hasTemplateVariables, stripTemplateBrackets } from "../../utils/template"
 import {
   getGeminiInputText,
   isDeepSeekPlatform,
