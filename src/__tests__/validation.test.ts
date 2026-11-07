@@ -75,7 +75,12 @@ describe("prompt-validation", () => {
         title: "Valid title",
         body: "Valid body",
         tags: []
-      } as unknown as { title: string; body: string; tags: string[]; icon: string })
+      } as unknown as {
+        title: string
+        body: string
+        tags: string[]
+        icon: string
+      })
     ).toThrow()
   })
 

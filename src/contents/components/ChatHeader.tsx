@@ -1,10 +1,10 @@
 import React from "react"
 
 import TemplaGemLogo from "../../components/TemplaGemLogo/TemplaGemLogo"
-import css from "../gemini-prompts.module.scss"
-import { CloseIcon, RefreshIcon, SearchIcon } from "./GeminiIcons"
+import css from "../chat-prompts.module.scss"
+import { CloseIcon, RefreshIcon, SearchIcon } from "./ChatIcons"
 
-export interface GeminiHeaderProps {
+export interface ChatHeaderProps {
   searchQuery: string
   onSearchChange: (value: string) => void
   onRefresh: () => void
@@ -12,7 +12,9 @@ export interface GeminiHeaderProps {
   isLoading: boolean
 }
 
-export const GeminiHeader: React.FC<GeminiHeaderProps> = ({
+export type GeminiHeaderProps = ChatHeaderProps
+
+export const ChatHeader: React.FC<ChatHeaderProps> = ({
   searchQuery,
   onSearchChange,
   onRefresh,
@@ -56,3 +58,5 @@ export const GeminiHeader: React.FC<GeminiHeaderProps> = ({
     </div>
   </div>
 )
+
+export const GeminiHeader = ChatHeader

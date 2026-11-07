@@ -1,7 +1,7 @@
 import { QueryClient } from "@tanstack/react-query"
 import { describe, expect, it } from "vitest"
 
-import { createDefaultQueryClient } from "../contents/gemini-query-client"
+import { createDefaultQueryClient } from "../contents/chat-query-client"
 
 describe("createDefaultQueryClient", () => {
   it("creates a QueryClient instance with correct default query options", () => {

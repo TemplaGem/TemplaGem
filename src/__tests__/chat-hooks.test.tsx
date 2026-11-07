@@ -1,9 +1,9 @@
 import { act, renderHook } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
-import { useGeminiOverlayEvents } from "../contents/hooks/useGeminiOverlayEvents"
-import { useGeminiPopoverPosition } from "../contents/hooks/useGeminiPopoverPosition"
-import { useGeminiPromptFilters } from "../contents/hooks/useGeminiPromptFilters"
+import { useGeminiOverlayEvents } from "../contents/hooks/useChatOverlayEvents"
+import { useGeminiPopoverPosition } from "../contents/hooks/useChatPopoverPosition"
+import { useGeminiPromptFilters } from "../contents/hooks/useChatPromptFilters"
 import { useThemeStorage } from "../contents/hooks/useThemeStorage"
 import type { IPrompt } from "../types"
 import { THEME_STORAGE_KEY } from "../utils/theme"
@@ -488,9 +488,8 @@ describe("useGeminiOverlayEvents", () => {
     expect(setIsOpen).toHaveBeenCalledWith(true)
 
     // 5. Input event with programmatic insert guard
-    const { setProgrammaticInsert } = await import(
-      "../contents/gemini-input-sync"
-    )
+    const { setProgrammaticInsert } =
+      await import("../contents/chat-input-sync")
     setProgrammaticInsert(true)
     setIsOpen.mockClear()
     act(() => {
@@ -549,13 +548,17 @@ describe("useThemeStorage", () => {
       dispatchEvent: vi.fn()
     }))
 
-    let storageListener: ((changes: Record<string, chrome.storage.StorageChange>) => void) | null = null
+    let storageListener:
+      ((changes: Record<string, chrome.storage.StorageChange>) => void) | null =
+      null
     const mockAddListener = vi.fn((listener) => {
       storageListener = listener
     })
     const mockRemoveListener = vi.fn()
 
-    const globalWithChrome = globalThis as typeof globalThis & { chrome?: unknown }
+    const globalWithChrome = globalThis as typeof globalThis & {
+      chrome?: unknown
+    }
     globalWithChrome.chrome = {
       storage: {
         onChanged: {
@@ -566,7 +569,8 @@ describe("useThemeStorage", () => {
     } as unknown as typeof chrome
 
     const { result, rerender, unmount } = renderHook(
-      ({ init }: { init?: string }) => useThemeStorage(init as "light" | "dark" | "system"),
+      ({ init }: { init?: string }) =>
+        useThemeStorage(init as "light" | "dark" | "system"),
       { initialProps: { init: "system" } }
     )
 
@@ -614,4 +618,3 @@ describe("useThemeStorage", () => {
     expect(mockRemoveListener).toHaveBeenCalled()
   })
 })
-

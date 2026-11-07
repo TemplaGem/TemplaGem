@@ -9,7 +9,7 @@ import ListSection from "~src/components/ListSection/ListSection"
 import OnboardingModal from "~src/components/OnboardingModal/OnboardingModal"
 import SearchField from "~src/components/SearchField/SearchField"
 import SettingsPage from "~src/components/SettingsPage/SettingsPage"
-import { createDefaultQueryClient } from "~src/contents/gemini-query-client"
+import { createDefaultQueryClient } from "~src/contents/chat-query-client"
 import { PROMPTS_QUERY_KEY } from "~src/hooks/usePromptSync"
 import { syncPrompts } from "~src/services/sync.service"
 import {

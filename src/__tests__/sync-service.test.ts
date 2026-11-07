@@ -227,9 +227,7 @@ describe("Offline-First Sync Engine - Service Execution", () => {
     it("handles fetch network failure gracefully", async () => {
       setAccessToken(makeJwt())
 
-      vi.spyOn(global, "fetch").mockRejectedValueOnce(
-        new Error("Network down")
-      )
+      vi.spyOn(global, "fetch").mockRejectedValueOnce(new Error("Network down"))
 
       const res = await syncPrompts()
       expect(res.ok).toBe(false)

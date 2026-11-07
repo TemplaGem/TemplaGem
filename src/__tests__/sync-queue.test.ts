@@ -9,20 +9,17 @@ import {
   reconcileSyncResult
 } from "../services/sync-queue"
 import {
-  saveSyncQueue,
   clearSyncQueue,
   getLastSyncTimestamp,
   getStoredPrompts,
   getSyncQueue,
   saveLastSyncTimestamp,
   saveStoredPrompts,
+  saveSyncQueue,
   saveSyncStatus
 } from "../services/sync-storage"
 import type { IPrompt, SyncPromptsResultDto } from "../types"
-import {
-  clearAccessToken,
-  clearRefreshToken
-} from "../utils/auth"
+import { clearAccessToken, clearRefreshToken } from "../utils/auth"
 
 describe("Offline-First Sync Engine", () => {
   beforeEach(async () => {
@@ -136,7 +133,9 @@ describe("Offline-First Sync Engine", () => {
 
       const queueAfterSecondUpdate = await getSyncQueue()
       expect(queueAfterSecondUpdate.updated).toHaveLength(1)
-      expect(queueAfterSecondUpdate.updated[0].body).toBe("Modified Server Body")
+      expect(queueAfterSecondUpdate.updated[0].body).toBe(
+        "Modified Server Body"
+      )
       expect(queueAfterSecondUpdate.updated[0].title).toBe(
         "Modified Server Prompt"
       )
@@ -195,7 +194,11 @@ describe("Offline-First Sync Engine", () => {
     it("covers edge branches in sync-queue (reconcile with createdAt/updatedAt, tempId deletion, and unmapped items)", async () => {
       // 1. Reconcile with createdAt and updatedAt
       const tempId = "t-meta-1"
-      await enqueueCreatePrompt({ clientTempId: tempId, title: "Meta", body: "B" })
+      await enqueueCreatePrompt({
+        clientTempId: tempId,
+        title: "Meta",
+        body: "B"
+      })
       await reconcileSyncResult({
         applied: {
           created: [
@@ -213,20 +216,35 @@ describe("Offline-First Sync Engine", () => {
         syncTimestamp: "2026-10-26T12:00:00.000Z"
       })
       const prompts = await getStoredPrompts()
-      expect(prompts.find(p => p._id === "s-meta-1")?.createdAt).toBe("2026-10-26T12:00:00.000Z")
+      expect(prompts.find((p) => p._id === "s-meta-1")?.createdAt).toBe(
+        "2026-10-26T12:00:00.000Z"
+      )
 
       // 2. Delete item with tempId that also existed in updated
-      const tempItem = await enqueueCreatePrompt({ title: "Temp Del", body: "B" })
+      const tempItem = await enqueueCreatePrompt({
+        title: "Temp Del",
+        body: "B"
+      })
       const qWithTemp = await getSyncQueue()
-      qWithTemp.updated.push({ clientTempId: tempItem.clientTempId, title: "Updated in temp", body: "B" })
+      qWithTemp.updated.push({
+        clientTempId: tempItem.clientTempId,
+        title: "Updated in temp",
+        body: "B"
+      })
       await saveSyncQueue(qWithTemp)
       await enqueueDeletePrompt(tempItem.clientTempId!)
       const qFinal = await getSyncQueue()
-      expect(qFinal.updated.find(u => u.clientTempId === tempItem.clientTempId)).toBeUndefined()
+      expect(
+        qFinal.updated.find((u) => u.clientTempId === tempItem.clientTempId)
+      ).toBeUndefined()
 
       // 3. Reconcile with item in queue.updated matching clientTempId
       const qAfter = await getSyncQueue()
-      qAfter.updated.push({ promptId: "reconcile-temp-id", title: "Needs remapping", body: "B" })
+      qAfter.updated.push({
+        promptId: "reconcile-temp-id",
+        title: "Needs remapping",
+        body: "B"
+      })
       await saveSyncQueue(qAfter)
       await reconcileSyncResult({
         applied: {
@@ -245,7 +263,9 @@ describe("Offline-First Sync Engine", () => {
         syncTimestamp: "2026-10-25T12:00:00.000Z"
       })
       const qRemapped = await getSyncQueue()
-      expect(qRemapped.updated.find(u => u.promptId === "server-mapped-id")).toBeDefined()
+      expect(
+        qRemapped.updated.find((u) => u.promptId === "server-mapped-id")
+      ).toBeDefined()
     })
 
     it("maps clientTempId to serverId in stored prompts and cleans syncQueue.created", async () => {
@@ -372,10 +392,18 @@ describe("Offline-First Sync Engine", () => {
       const pendingUpdateServerId = "65f1a2b3c4d5e6f7a8b9c032"
 
       await saveStoredPrompts([
-        { _id: pendingUpdateServerId, title: "Local Draft Update", body: "B", tags: [] }
+        {
+          _id: pendingUpdateServerId,
+          title: "Local Draft Update",
+          body: "B",
+          tags: []
+        }
       ])
       await enqueueDeletePrompt(pendingDeleteServerId)
-      await enqueueUpdatePrompt({ promptId: pendingUpdateServerId, title: "Local Draft Update 2" })
+      await enqueueUpdatePrompt({
+        promptId: pendingUpdateServerId,
+        title: "Local Draft Update 2"
+      })
 
       const syncResult: SyncPromptsResultDto = {
         applied: {
@@ -412,8 +440,12 @@ describe("Offline-First Sync Engine", () => {
       }
 
       const reconciled = await reconcileSyncResult(syncResult)
-      expect(reconciled.find((p) => p._id === pendingDeleteServerId)).toBeUndefined()
-      const updatePrompt = reconciled.find((p) => p._id === pendingUpdateServerId)
+      expect(
+        reconciled.find((p) => p._id === pendingDeleteServerId)
+      ).toBeUndefined()
+      const updatePrompt = reconciled.find(
+        (p) => p._id === pendingUpdateServerId
+      )
       expect(updatePrompt?.title).toBe("Local Draft Update 2")
     })
 
@@ -432,7 +464,13 @@ describe("Offline-First Sync Engine", () => {
     it("preserves in-flight updates in queue.updated if modified after sync payload was sent", async () => {
       const serverId = "test-in-flight-id"
       await saveStoredPrompts([
-        { _id: serverId, id: serverId, title: "Original Title", body: "Body", tags: [] }
+        {
+          _id: serverId,
+          id: serverId,
+          title: "Original Title",
+          body: "Body",
+          tags: []
+        }
       ])
 
       // 1. Sent payload snapshot

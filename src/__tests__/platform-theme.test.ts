@@ -1,12 +1,12 @@
 import { renderHook, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { TEMPLAGEM_GEMINI_ROOT_ID } from "../contents/chat-elements"
 import { AdapterFactory } from "../contents/core/adapters/AdapterFactory"
 import { ChatGPTAdapter } from "../contents/core/adapters/ChatGPTAdapter"
 import { ClaudeAdapter } from "../contents/core/adapters/ClaudeAdapter"
 import { DeepSeekAdapter } from "../contents/core/adapters/DeepSeekAdapter"
 import { GeminiAdapter } from "../contents/core/adapters/GeminiAdapter"
-import { TEMPLAGEM_GEMINI_ROOT_ID } from "../contents/gemini-elements"
 import { usePlatformTheme } from "../contents/hooks/usePlatformTheme"
 import {
   ManifestService,
@@ -184,21 +184,29 @@ describe("Platform Dynamic Accent Color & Theme", () => {
 
   describe("Adapters & AdapterFactory with dynamic platform themes", () => {
     it("AdapterFactory automatically resolves rule and theme tokens from URL", () => {
-      const claudeAdapter = AdapterFactory.createAdapter("https://claude.ai/chat")
+      const claudeAdapter = AdapterFactory.createAdapter(
+        "https://claude.ai/chat"
+      )
       expect(claudeAdapter).toBeInstanceOf(ClaudeAdapter)
       expect(claudeAdapter.rule?.id).toBe("claude")
       expect(claudeAdapter.getThemeTokens(false).accentColor).toBe("#d97706")
 
-      const chatgptAdapter = AdapterFactory.createAdapter("https://chatgpt.com/")
+      const chatgptAdapter = AdapterFactory.createAdapter(
+        "https://chatgpt.com/"
+      )
       expect(chatgptAdapter).toBeInstanceOf(ChatGPTAdapter)
       expect(chatgptAdapter.rule?.id).toBe("chatgpt")
       expect(chatgptAdapter.getThemeTokens(false).accentColor).toBe("#000000")
 
-      const geminiAdapter = AdapterFactory.createAdapter("https://gemini.google.com/app")
+      const geminiAdapter = AdapterFactory.createAdapter(
+        "https://gemini.google.com/app"
+      )
       expect(geminiAdapter).toBeInstanceOf(GeminiAdapter)
       expect(geminiAdapter.getThemeTokens(false).accentColor).toBe("#0b57d0")
 
-      const deepseekAdapter = AdapterFactory.createAdapter("https://chat.deepseek.com/")
+      const deepseekAdapter = AdapterFactory.createAdapter(
+        "https://chat.deepseek.com/"
+      )
       expect(deepseekAdapter).toBeInstanceOf(DeepSeekAdapter)
       expect(deepseekAdapter.getThemeTokens(false).accentColor).toBe("#4d6bfe")
     })
@@ -219,9 +227,9 @@ describe("Platform Dynamic Accent Color & Theme", () => {
       expect(root.style.getPropertyValue("--accent-color")).toBe(
         result.current.tokens.accentColor
       )
-      expect(document.documentElement.style.getPropertyValue("--accent-color")).toBe(
-        result.current.tokens.accentColor
-      )
+      expect(
+        document.documentElement.style.getPropertyValue("--accent-color")
+      ).toBe(result.current.tokens.accentColor)
 
       // Toggle dark mode
       rerender({ isDark: true })
@@ -246,7 +254,9 @@ describe("Platform Dynamic Accent Color & Theme", () => {
         ]
       })
 
-      const { result: updatedResult } = renderHook(() => usePlatformTheme(false))
+      const { result: updatedResult } = renderHook(() =>
+        usePlatformTheme(false)
+      )
       await waitFor(() => {
         expect(updatedResult.current.tokens.accentColor).toBe("#2563eb")
       })
@@ -254,7 +264,9 @@ describe("Platform Dynamic Accent Color & Theme", () => {
 
     it("handles getManifest rejection and missing rootContainer gracefully", async () => {
       document.body.innerHTML = "" // no rootContainer
-      vi.spyOn(ManifestService, "getManifest").mockRejectedValue(new Error("Network offline"))
+      vi.spyOn(ManifestService, "getManifest").mockRejectedValue(
+        new Error("Network offline")
+      )
 
       const { result } = renderHook(() => usePlatformTheme(false))
       expect(result.current.tokens.accentColor).toBeDefined()

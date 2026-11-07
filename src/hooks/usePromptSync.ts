@@ -3,14 +3,6 @@ import { useCallback, useEffect, useState } from "react"
 
 import { PROMPTS_CACHE_STORAGE_KEY } from "../prompts-api"
 import {
-  enqueueCreatePrompt,
-  enqueueDeletePrompt,
-  enqueueUpdatePrompt,
-  scheduleSync,
-  syncPrompts,
-  type SyncExecutionResult
-} from "../services/sync.service"
-import {
   getLastSyncTimestamp,
   getStoredPrompts,
   getSyncStatus,
@@ -18,10 +10,19 @@ import {
   subscribeSyncStatus,
   SYNC_STATUS_STORAGE_KEY
 } from "../services/sync-storage"
+import {
+  enqueueCreatePrompt,
+  enqueueDeletePrompt,
+  enqueueUpdatePrompt,
+  scheduleSync,
+  syncPrompts,
+  type SyncExecutionResult
+} from "../services/sync.service"
 import type { IPrompt, SyncStatus } from "../types"
 
 export const PROMPTS_QUERY_KEY = ["prompts"] as const
-export const GEMINI_PROMPTS_QUERY_KEY = ["gemini-prompts"] as const
+export const CHAT_PROMPTS_QUERY_KEY = ["chat-prompts"] as const
+export const GEMINI_PROMPTS_QUERY_KEY = CHAT_PROMPTS_QUERY_KEY
 
 export function usePromptsQuery(options?: { enabled?: boolean }) {
   const queryClient = useQueryClient()
@@ -96,7 +97,8 @@ export function useCreatePromptMutation() {
           (p) =>
             p._id !== newPrompt._id &&
             p.id !== newPrompt._id &&
-            (!newPrompt.clientTempId || p.clientTempId !== newPrompt.clientTempId)
+            (!newPrompt.clientTempId ||
+              p.clientTempId !== newPrompt.clientTempId)
         )
       ])
       void queryClient.invalidateQueries({ queryKey: PROMPTS_QUERY_KEY })
@@ -126,8 +128,10 @@ export function useUpdatePromptMutation() {
         queryClient.setQueryData<IPrompt[]>(PROMPTS_QUERY_KEY, (old = []) =>
           old.map((p) => {
             const matches =
-              (updatedPrompt._id && (p._id === updatedPrompt._id || p.id === updatedPrompt._id)) ||
-              (updatedPrompt.clientTempId && p.clientTempId === updatedPrompt.clientTempId)
+              (updatedPrompt._id &&
+                (p._id === updatedPrompt._id || p.id === updatedPrompt._id)) ||
+              (updatedPrompt.clientTempId &&
+                p.clientTempId === updatedPrompt.clientTempId)
             return matches ? updatedPrompt : p
           })
         )
@@ -166,7 +170,9 @@ export function usePromptSync() {
   const queryClient = useQueryClient()
   const [status, setStatus] = useState<SyncStatus>("idle")
   const [isSyncing, setIsSyncing] = useState(false)
-  const [lastSyncTimestamp, setLastSyncTimestamp] = useState<string | null>(null)
+  const [lastSyncTimestamp, setLastSyncTimestamp] = useState<string | null>(
+    null
+  )
 
   const syncNow = useCallback(async (): Promise<SyncExecutionResult> => {
     setIsSyncing(true)
@@ -195,8 +201,7 @@ export function usePromptSync() {
     ) => {
       if (SYNC_STATUS_STORAGE_KEY in changes) {
         const nextStatus = changes[SYNC_STATUS_STORAGE_KEY]?.newValue as
-          | SyncStatus
-          | undefined
+          SyncStatus | undefined
         if (nextStatus) {
           setStatus(nextStatus)
           setIsSyncing(nextStatus === "syncing")
@@ -204,8 +209,7 @@ export function usePromptSync() {
       }
       if (LAST_SYNC_TIMESTAMP_STORAGE_KEY in changes) {
         const nextTs = changes[LAST_SYNC_TIMESTAMP_STORAGE_KEY]?.newValue as
-          | string
-          | undefined
+          string | undefined
         setLastSyncTimestamp(nextTs ?? null)
       }
     }

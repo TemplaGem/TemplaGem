@@ -1,6 +1,6 @@
 import React from "react"
 
-export interface GeminiIconProps {
+export interface ChatIconProps {
   size?: number | string
   className?: string
   color?: string
@@ -8,13 +8,17 @@ export interface GeminiIconProps {
   ariaHidden?: boolean
 }
 
-export const GEMINI_ICON_SIZES = {
+export type GeminiIconProps = ChatIconProps
+
+export const CHAT_ICON_SIZES = {
   sparkle: 18,
   search: 16,
   refresh: 16,
   close: 16,
   enter: 12
 } as const
+
+export const GEMINI_ICON_SIZES = CHAT_ICON_SIZES
 
 export const SparkleIcon: React.FC<GeminiIconProps> = ({
   size = GEMINI_ICON_SIZES.sparkle,

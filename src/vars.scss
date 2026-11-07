@@ -270,11 +270,17 @@ $switch-height: 26px;
 $switch-thumb-size: 20px;
 $scrollbar-width: 6px;
 
-$gemini-popover-width: 360px;
-$gemini-popover-max-height: 360px;
-$gemini-list-max-height: 230px;
-$size-gemini-logo: 24px;
-$z-gemini-popover: 2147483640;
+$chat-popover-width: 360px;
+$chat-popover-max-height: 360px;
+$chat-list-max-height: 230px;
+$size-chat-logo: 24px;
+$z-chat-popover: 2147483640;
+
+$gemini-popover-width: $chat-popover-width;
+$gemini-popover-max-height: $chat-popover-max-height;
+$gemini-list-max-height: $chat-list-max-height;
+$size-gemini-logo: $size-chat-logo;
+$z-gemini-popover: $z-chat-popover;
 
 $z-modal: 100;
 $opacity-disabled: 0.6;

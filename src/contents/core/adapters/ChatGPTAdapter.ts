@@ -8,4 +8,3 @@ export class ChatGPTAdapter extends BaseAdapter {
     super(rule)
   }
 }
-

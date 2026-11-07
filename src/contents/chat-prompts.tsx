@@ -4,36 +4,59 @@ import React, { useRef, useState } from "react"
 
 import TagFilter from "../components/TagFilter/TagFilter"
 import type { IPrompt } from "../types"
-import { GeminiHeader } from "./components/GeminiHeader"
-import { GeminiPromptList } from "./components/GeminiPromptList"
-import { GeminiStateView } from "./components/GeminiStateView"
-import { loadPromptsForContentScript } from "./gemini-api"
+import { loadPromptsForContentScript } from "./chat-api"
 import {
   cleanTemplateBracketsInInput,
+  computeChatPopoverPosition,
   computeGeminiPopoverPosition,
+  handleChatSendTrigger,
+  handleChatTemplateKeyDown,
+  handleChatTemplatePaste,
   handleGeminiSendTrigger,
   handleGeminiTemplateKeyDown,
   handleGeminiTemplatePaste,
   handleTemplateVariableTyping,
+  insertTextIntoChatInput,
   insertTextIntoGeminiInput,
   jumpToNextTemplateVariable,
+  type ChatPopoverPosition,
   type GeminiPopoverPosition
-} from "./gemini-dom"
+} from "./chat-dom"
 import {
+  CHAT_INPUT_SELECTOR,
+  detectChatPageTheme,
   detectGeminiPageTheme,
+  findChatInput,
+  findChatInputContainer,
   findGeminiInput,
   findGeminiInputContainer,
   GEMINI_INPUT_SELECTOR,
+  getOrCreateChatRootContainer,
   getOrCreateGeminiRootContainer
-} from "./gemini-elements"
+} from "./chat-elements"
+import css from "./chat-prompts.module.scss"
+import { createDefaultQueryClient } from "./chat-query-client"
+import { ChatHeader, GeminiHeader } from "./components/ChatHeader"
+import { ChatPromptList, GeminiPromptList } from "./components/ChatPromptList"
+import { ChatStateView, GeminiStateView } from "./components/ChatStateView"
 import { AdapterFactory } from "./core/adapters/AdapterFactory"
 import { DiscoveryEngine } from "./core/discovery-engine"
-import css from "./gemini-prompts.module.scss"
-import { createDefaultQueryClient } from "./gemini-query-client"
-import { useGeminiOverlayEvents } from "./hooks/useGeminiOverlayEvents"
-import { useGeminiPopoverPosition } from "./hooks/useGeminiPopoverPosition"
-import { useGeminiPromptFilters } from "./hooks/useGeminiPromptFilters"
-import { useGeminiPromptsQuery } from "./hooks/useGeminiPromptsQuery"
+import {
+  useChatOverlayEvents,
+  useGeminiOverlayEvents
+} from "./hooks/useChatOverlayEvents"
+import {
+  useChatPopoverPosition,
+  useGeminiPopoverPosition
+} from "./hooks/useChatPopoverPosition"
+import {
+  useChatPromptFilters,
+  useGeminiPromptFilters
+} from "./hooks/useChatPromptFilters"
+import {
+  useChatPromptsQuery,
+  useGeminiPromptsQuery
+} from "./hooks/useChatPromptsQuery"
 import { usePlatformTheme } from "./hooks/usePlatformTheme"
 import { useThemeStorage } from "./hooks/useThemeStorage"
 import { TemplateHighlighter } from "./TemplateHighlighter"
@@ -51,32 +74,41 @@ export const config: PlasmoCSConfig = {
 }
 
 // Re-export DOM helpers, query client, & API for backwards-compatibility with tests
-export const getRootContainer = getOrCreateGeminiRootContainer
-export const findGeminiInputTarget = findGeminiInput
-export const computePopoverPosition = computeGeminiPopoverPosition
-export const insertPromptIntoElement = insertTextIntoGeminiInput
-export const detectPageTheme = detectGeminiPageTheme
+export const getRootContainer = getOrCreateChatRootContainer
+export const findGeminiInputTarget = findChatInput
+export const computePopoverPosition = computeChatPopoverPosition
+export const insertPromptIntoElement = insertTextIntoChatInput
+export const detectPageTheme = detectChatPageTheme
 export {
   cleanTemplateBracketsInInput,
   createDefaultQueryClient,
+  findChatInputContainer,
   findGeminiInputContainer,
+  handleChatSendTrigger,
   handleGeminiSendTrigger,
+  handleChatTemplateKeyDown,
   handleGeminiTemplateKeyDown,
+  handleChatTemplatePaste,
   handleGeminiTemplatePaste,
   handleTemplateVariableTyping,
   jumpToNextTemplateVariable,
   loadPromptsForContentScript,
   useThemeStorage,
+  useChatPromptsQuery,
   useGeminiPromptsQuery,
+  useChatPromptFilters,
   useGeminiPromptFilters,
+  useChatPopoverPosition,
   useGeminiPopoverPosition,
+  useChatOverlayEvents,
   useGeminiOverlayEvents,
   usePlatformTheme,
   TemplateHighlighter,
+  type ChatPopoverPosition,
   type GeminiPopoverPosition
 }
 
-export const GeminiPromptsOverlayContent: React.FC = () => {
+export const ChatPromptsOverlayContent: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false)
   const popoverRef = useRef<HTMLDivElement | null>(null)
   const listRef = useRef<HTMLUListElement | null>(null)
@@ -89,7 +121,7 @@ export const GeminiPromptsOverlayContent: React.FC = () => {
     errorMessage,
     theme: apiTheme,
     refreshPrompts
-  } = useGeminiPromptsQuery({ enabled: isOpen })
+  } = useChatPromptsQuery({ enabled: isOpen })
 
   // Dedicated custom hook for storage-backed theme changes
   const [theme] = useThemeStorage(apiTheme)
@@ -100,7 +132,7 @@ export const GeminiPromptsOverlayContent: React.FC = () => {
 
   // Dedicated custom hook for popover coordinates and resize/scroll listeners
   const { position, activeInputRef, updatePositionForTarget } =
-    useGeminiPopoverPosition(isOpen, popoverRef)
+    useChatPopoverPosition(isOpen, popoverRef)
 
   // Dedicated custom hook for search query, tag filtering, and index tracking
   const {
@@ -114,14 +146,14 @@ export const GeminiPromptsOverlayContent: React.FC = () => {
     availableTags,
     filteredPrompts,
     filteredPromptsRef
-  } = useGeminiPromptFilters(prompts, isOpen)
+  } = useChatPromptFilters(prompts, isOpen)
 
   const handleSelectPrompt = (prompt: IPrompt) => {
     const input =
       activeInputRef.current ??
-      findGeminiInput(document.activeElement) ??
+      findChatInput(document.activeElement) ??
       DiscoveryEngine.findInput(null, null) ??
-      document.querySelector<HTMLElement>(GEMINI_INPUT_SELECTOR)
+      document.querySelector<HTMLElement>(CHAT_INPUT_SELECTOR)
     if (input) {
       activeInputRef.current = input
       const adapter = AdapterFactory.createAdapter(undefined, null, input)
@@ -131,7 +163,7 @@ export const GeminiPromptsOverlayContent: React.FC = () => {
   }
 
   // Dedicated custom hook for global DOM events (Esc, typing dismissal, arrows, click outside, submit)
-  useGeminiOverlayEvents({
+  useChatOverlayEvents({
     isOpen,
     setIsOpen,
     popoverRef,
@@ -161,18 +193,22 @@ export const GeminiPromptsOverlayContent: React.FC = () => {
         position.dockedAbove ? css.dockedAbove : css.dockedBelow
       }`}
       data-theme={theme}
-      style={{
-        left: `${position.left}px`,
-        width: `${position.width}px`,
-        ...(isDockedAbove
-          ? { bottom: `${position.bottom}px`, top: "auto" }
-          : { top: `${position.top}px`, bottom: "auto" }),
-        ...(position.maxHeight ? { maxHeight: `${position.maxHeight}px` } : {}),
-        ...platformCssVariables
-      } as React.CSSProperties}
+      style={
+        {
+          left: `${position.left}px`,
+          width: `${position.width}px`,
+          ...(isDockedAbove
+            ? { bottom: `${position.bottom}px`, top: "auto" }
+            : { top: `${position.top}px`, bottom: "auto" }),
+          ...(position.maxHeight
+            ? { maxHeight: `${position.maxHeight}px` }
+            : {}),
+          ...platformCssVariables
+        } as React.CSSProperties
+      }
       role="dialog"
       aria-label="TemplaGem Gemini Prompts">
-      <GeminiHeader
+      <ChatHeader
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         onRefresh={() => void refreshPrompts()}
@@ -191,7 +227,7 @@ export const GeminiPromptsOverlayContent: React.FC = () => {
       )}
 
       {hasStateContent ? (
-        <GeminiStateView
+        <ChatStateView
           isLoading={isLoading}
           isAuthenticated={isAuthenticated}
           errorMessage={errorMessage}
@@ -203,7 +239,7 @@ export const GeminiPromptsOverlayContent: React.FC = () => {
           onRetry={() => void refreshPrompts()}
         />
       ) : (
-        <GeminiPromptList
+        <ChatPromptList
           prompts={filteredPrompts}
           selectedIndex={selectedIndex}
           onSelectPrompt={handleSelectPrompt}
@@ -215,14 +251,18 @@ export const GeminiPromptsOverlayContent: React.FC = () => {
   )
 }
 
-export const GeminiPromptsOverlay: React.FC = () => {
+export const GeminiPromptsOverlayContent = ChatPromptsOverlayContent
+
+export const ChatPromptsOverlay: React.FC = () => {
   const [queryClient] = useState(() => createDefaultQueryClient())
 
   return (
     <QueryClientProvider client={queryClient}>
-      <GeminiPromptsOverlayContent />
+      <ChatPromptsOverlayContent />
     </QueryClientProvider>
   )
 }
 
-export default GeminiPromptsOverlay
+export const GeminiPromptsOverlay = ChatPromptsOverlay
+
+export default ChatPromptsOverlay

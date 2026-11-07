@@ -42,8 +42,12 @@ describe("TemplateHighlighter", () => {
       document.body.appendChild(el)
 
       TemplateHighlighter.applyHighlightClasses(el)
-      expect(el.classList.contains(TemplateHighlighter.CONTAINER_CLASS)).toBe(true)
-      expect(document.body.classList.contains(TemplateHighlighter.ROOT_CLASS)).toBe(true)
+      expect(el.classList.contains(TemplateHighlighter.CONTAINER_CLASS)).toBe(
+        true
+      )
+      expect(
+        document.body.classList.contains(TemplateHighlighter.ROOT_CLASS)
+      ).toBe(true)
 
       // Repeated call reuses style tag
       TemplateHighlighter.applyHighlightClasses(el)
@@ -54,11 +58,15 @@ describe("TemplateHighlighter", () => {
 
       // Remove classes
       TemplateHighlighter.removeHighlightClasses(el)
-      expect(el.classList.contains(TemplateHighlighter.CONTAINER_CLASS)).toBe(false)
+      expect(el.classList.contains(TemplateHighlighter.CONTAINER_CLASS)).toBe(
+        false
+      )
     })
 
     it("escapes HTML safely", () => {
-      const escaped = TemplateHighlighter.escapeHtml(`<script>alert("xss")</script>`)
+      const escaped = TemplateHighlighter.escapeHtml(
+        `<script>alert("xss")</script>`
+      )
       expect(escaped).not.toContain("<script>")
       expect(escaped).toContain("&lt;script&gt;")
     })
@@ -72,15 +80,17 @@ describe("TemplateHighlighter", () => {
 
       const supported = TemplateHighlighter.applyCustomHighlights(
         container,
-        [{
-          index: 0,
-          name: "user",
-          raw: "{{user}}",
-          fullStart: 6,
-          fullEnd: 14,
-          innerStart: 8,
-          innerEnd: 12
-        }],
+        [
+          {
+            index: 0,
+            name: "user",
+            raw: "{{user}}",
+            fullStart: 6,
+            fullEnd: 14,
+            innerStart: 8,
+            innerEnd: 12
+          }
+        ],
         0
       )
       expect(supported).toBe(false)
@@ -103,7 +113,8 @@ describe("TemplateHighlighter", () => {
       const cssMock = {
         ...CSS,
         highlights: {
-          set: (name: string, highlight: unknown) => highlightsMap.set(name, highlight),
+          set: (name: string, highlight: unknown) =>
+            highlightsMap.set(name, highlight),
           delete: (name: string) => highlightsMap.delete(name)
         }
       }
@@ -148,7 +159,8 @@ describe("TemplateHighlighter", () => {
       vi.stubGlobal("CSS", {
         ...CSS,
         highlights: {
-          set: (name: string, highlight: unknown) => highlightsMap.set(name, highlight),
+          set: (name: string, highlight: unknown) =>
+            highlightsMap.set(name, highlight),
           delete: (name: string) => highlightsMap.delete(name)
         }
       })
@@ -158,15 +170,17 @@ describe("TemplateHighlighter", () => {
       container.textContent = "Short"
       document.body.appendChild(container)
 
-      const invalidVar = [{
-        index: 0,
-        name: "none",
-        raw: "{{none}}",
-        fullStart: 100,
-        fullEnd: 200,
-        innerStart: 102,
-        innerEnd: 198
-      }]
+      const invalidVar = [
+        {
+          index: 0,
+          name: "none",
+          raw: "{{none}}",
+          fullStart: 100,
+          fullEnd: 200,
+          innerStart: 102,
+          innerEnd: 198
+        }
+      ]
 
       const result = TemplateHighlighter.applyCustomHighlights(
         container,

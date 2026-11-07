@@ -149,6 +149,9 @@ async function executeSync(options?: {
     if (options?.queryClient) {
       void options.queryClient.invalidateQueries({ queryKey: ["prompts"] })
       void options.queryClient.invalidateQueries({
+        queryKey: ["chat-prompts"]
+      })
+      void options.queryClient.invalidateQueries({
         queryKey: ["gemini-prompts"]
       })
     }

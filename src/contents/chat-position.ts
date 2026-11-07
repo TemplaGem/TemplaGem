@@ -3,7 +3,7 @@ export const POPOVER_ESTIMATED_HEIGHT_PX = 340
 export const POPOVER_WIDTH_PX = 360
 export const VIEWPORT_MARGIN_PX = 12
 
-export interface GeminiPopoverPosition {
+export interface ChatPopoverPosition {
   top: number
   bottom?: number
   left: number
@@ -16,10 +16,10 @@ export interface GeminiPopoverPosition {
  * Computes coordinates for docking the popover directly onto Gemini's input bar,
  * matching its width and attaching to its top or bottom boundary.
  */
-export function computeGeminiPopoverPosition(
+export function computeChatPopoverPosition(
   rect: DOMRect,
   containerRect?: DOMRect | null
-): GeminiPopoverPosition {
+): ChatPopoverPosition {
   const targetRect = containerRect || rect
   const viewportWidth =
     typeof window !== "undefined" && window.innerWidth > 0
@@ -83,3 +83,6 @@ export function computeGeminiPopoverPosition(
     maxHeight
   }
 }
+
+export type GeminiPopoverPosition = ChatPopoverPosition
+export const computeGeminiPopoverPosition = computeChatPopoverPosition

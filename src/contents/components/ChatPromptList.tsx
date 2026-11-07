@@ -1,10 +1,10 @@
 import React, { useEffect } from "react"
 
 import type { IPrompt } from "../../types"
-import css from "../gemini-prompts.module.scss"
-import { GeminiPromptItem } from "./GeminiPromptItem"
+import css from "../chat-prompts.module.scss"
+import { ChatPromptItem, GeminiPromptItem } from "./ChatPromptItem"
 
-export interface GeminiPromptListProps {
+export interface ChatPromptListProps {
   prompts: IPrompt[]
   selectedIndex: number
   onSelectPrompt: (prompt: IPrompt) => void
@@ -12,7 +12,9 @@ export interface GeminiPromptListProps {
   listRef?: React.RefObject<HTMLUListElement>
 }
 
-export const GeminiPromptList: React.FC<GeminiPromptListProps> = ({
+export type GeminiPromptListProps = ChatPromptListProps
+
+export const ChatPromptList: React.FC<ChatPromptListProps> = ({
   prompts,
   selectedIndex,
   onSelectPrompt,
@@ -32,7 +34,7 @@ export const GeminiPromptList: React.FC<GeminiPromptListProps> = ({
       className={css.list}>
       {prompts.map((prompt, index) => (
         <li key={prompt._id}>
-          <GeminiPromptItem
+          <ChatPromptItem
             prompt={prompt}
             isSelected={index === selectedIndex}
             onSelect={onSelectPrompt}
@@ -43,3 +45,5 @@ export const GeminiPromptList: React.FC<GeminiPromptListProps> = ({
     </ul>
   )
 }
+
+export const GeminiPromptList = ChatPromptList

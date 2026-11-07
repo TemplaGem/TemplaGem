@@ -9,7 +9,7 @@ import {
   type ResolvedPlatformTheme
 } from "../../services/manifest/theme-utils"
 import type { PlatformRule } from "../../services/manifest/types"
-import { TEMPLAGEM_GEMINI_ROOT_ID } from "../gemini-elements"
+import { TEMPLAGEM_ROOT_CONTAINER_ID } from "../chat-elements"
 
 export interface PlatformThemeHookResult {
   rule: PlatformRule | null
@@ -21,7 +21,9 @@ export interface PlatformThemeHookResult {
  * Hook providing dynamic platform theme tokens and CSS variables based on the active website.
  * Reads platform colors from backend manifest with embedded fallbacks and updates DOM styles.
  */
-export function usePlatformTheme(isDark: boolean = false): PlatformThemeHookResult {
+export function usePlatformTheme(
+  isDark: boolean = false
+): PlatformThemeHookResult {
   const [rule, setRule] = useState<PlatformRule | null>(() => {
     if (typeof window === "undefined") return null
     return resolveActivePlatformRule(window.location.href)
@@ -68,12 +70,15 @@ export function usePlatformTheme(isDark: boolean = false): PlatformThemeHookResu
   useEffect(() => {
     if (typeof document === "undefined") return
 
-    const rootContainer = document.getElementById(TEMPLAGEM_GEMINI_ROOT_ID)
+    const rootContainer = document.getElementById(TEMPLAGEM_ROOT_CONTAINER_ID)
     if (rootContainer) {
       rootContainer.style.setProperty("--accent-color", tokens.accentColor)
       rootContainer.style.setProperty("--accent-soft", tokens.accentSoft)
       rootContainer.style.setProperty("--accent-border", tokens.accentBorder)
-      rootContainer.style.setProperty("--accent-contrast", tokens.accentContrast)
+      rootContainer.style.setProperty(
+        "--accent-contrast",
+        tokens.accentContrast
+      )
     }
 
     const docEl = document.documentElement
@@ -83,7 +88,12 @@ export function usePlatformTheme(isDark: boolean = false): PlatformThemeHookResu
       docEl.style.setProperty("--accent-border", tokens.accentBorder)
       docEl.style.setProperty("--accent-contrast", tokens.accentContrast)
     }
-  }, [tokens.accentColor, tokens.accentSoft, tokens.accentBorder, tokens.accentContrast])
+  }, [
+    tokens.accentColor,
+    tokens.accentSoft,
+    tokens.accentBorder,
+    tokens.accentContrast
+  ])
 
   return {
     rule,
@@ -91,4 +101,3 @@ export function usePlatformTheme(isDark: boolean = false): PlatformThemeHookResu
     cssVariables
   }
 }
-

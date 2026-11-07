@@ -5,7 +5,7 @@ import {
   isTextareaOrInput,
   setCollapsedInputCursor,
   setInputSelectionRange
-} from "./gemini-selection"
+} from "./chat-selection"
 import {
   TemplateHighlighter,
   type TemplateVariableLocation
@@ -55,7 +55,11 @@ export function highlightActiveVariableElement(
   const vars = TemplateHighlighter.findVariablesInText(text)
   if (isDeepSeekPlatform(container) && isTextareaOrInput(container)) {
     if (vars[activeIdx]) {
-      setInputSelectionRange(container, vars[activeIdx].innerStart, vars[activeIdx].innerEnd)
+      setInputSelectionRange(
+        container,
+        vars[activeIdx].innerStart,
+        vars[activeIdx].innerEnd
+      )
     }
   } else {
     TemplateHighlighter.applyCustomHighlights(container, vars, activeIdx)

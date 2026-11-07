@@ -29,7 +29,10 @@ export class TemplateHighlighter {
   ): void {
     if (element && "classList" in element) {
       element.classList.add(TemplateHighlighter.CONTAINER_CLASS)
-      if (element.parentElement && (element.tagName === "TEXTAREA" || element.tagName === "INPUT")) {
+      if (
+        element.parentElement &&
+        (element.tagName === "TEXTAREA" || element.tagName === "INPUT")
+      ) {
         element.parentElement.classList.add(TemplateHighlighter.CONTAINER_CLASS)
       }
     }
@@ -298,7 +301,10 @@ export class TemplateHighlighter {
       const HighlightCtor = windowWithHighlight.Highlight
       const cssHighlights = cssWithHighlights.highlights
       if (normalRanges.length > 0 && HighlightCtor && cssHighlights) {
-        cssHighlights.set("templagem-variable", new HighlightCtor(...normalRanges))
+        cssHighlights.set(
+          "templagem-variable",
+          new HighlightCtor(...normalRanges)
+        )
       } else {
         cssHighlights?.delete("templagem-variable")
       }

@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
-import { findGeminiInput, findGeminiInputContainer } from "../gemini-elements"
+import { findChatInput, findChatInputContainer } from "../chat-elements"
 import {
-  computeGeminiPopoverPosition,
-  type GeminiPopoverPosition
-} from "../gemini-position"
+  computeChatPopoverPosition,
+  type ChatPopoverPosition
+} from "../chat-position"
 
-export function useGeminiPopoverPosition(
+export function useChatPopoverPosition(
   isOpen: boolean,
   popoverRef: React.RefObject<HTMLElement | null>
 ) {
-  const [position, setPosition] = useState<GeminiPopoverPosition>({
+  const [position, setPosition] = useState<ChatPopoverPosition>({
     top: 24,
     left: 24,
     width: 360,
@@ -20,15 +20,15 @@ export function useGeminiPopoverPosition(
 
   const updatePositionForTarget = useCallback(
     (target: EventTarget | null): boolean => {
-      const matchedInput = findGeminiInput(target, popoverRef.current)
+      const matchedInput = findChatInput(target, popoverRef.current)
       if (!matchedInput) {
         return false
       }
       activeInputRef.current = matchedInput
-      const container = findGeminiInputContainer(matchedInput)
+      const container = findChatInputContainer(matchedInput)
       const containerRect = container ? container.getBoundingClientRect() : null
       setPosition(
-        computeGeminiPopoverPosition(
+        computeChatPopoverPosition(
           matchedInput.getBoundingClientRect(),
           containerRect
         )
@@ -43,10 +43,10 @@ export function useGeminiPopoverPosition(
 
     const updatePosition = () => {
       if (!activeInputRef.current) return
-      const container = findGeminiInputContainer(activeInputRef.current)
+      const container = findChatInputContainer(activeInputRef.current)
       const containerRect = container ? container.getBoundingClientRect() : null
       setPosition(
-        computeGeminiPopoverPosition(
+        computeChatPopoverPosition(
           activeInputRef.current.getBoundingClientRect(),
           containerRect
         )
@@ -68,3 +68,5 @@ export function useGeminiPopoverPosition(
     updatePositionForTarget
   }
 }
+
+export const useGeminiPopoverPosition = useChatPopoverPosition

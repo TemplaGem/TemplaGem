@@ -1,8 +1,8 @@
 import React from "react"
 
-import css from "../gemini-prompts.module.scss"
+import css from "../chat-prompts.module.scss"
 
-export interface GeminiStateViewProps {
+export interface ChatStateViewProps {
   isLoading: boolean
   isAuthenticated: boolean
   errorMessage: string | null
@@ -11,7 +11,9 @@ export interface GeminiStateViewProps {
   onRetry?: () => void
 }
 
-export const GeminiStateView: React.FC<GeminiStateViewProps> = ({
+export type GeminiStateViewProps = ChatStateViewProps
+
+export const ChatStateView: React.FC<ChatStateViewProps> = ({
   isLoading,
   isAuthenticated,
   errorMessage,
@@ -67,3 +69,5 @@ export const GeminiStateView: React.FC<GeminiStateViewProps> = ({
     </div>
   )
 }
+
+export const GeminiStateView = ChatStateView

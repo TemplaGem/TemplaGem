@@ -23,15 +23,15 @@ import {
   modifiedVariableIndices,
   POPOVER_ESTIMATED_HEIGHT_PX,
   POPOVER_OFFSET_PX,
-  VIEWPORT_MARGIN_PX,
   resetModifiedTemplateVariables,
   setCollapsedInputCursor,
   setContentEditableSelection,
   setProgrammaticInsert,
   TEMPLAGEM_GEMINI_ROOT_ID,
   TEMPLAGEM_TEMPLATE_STYLE_ID,
-  TemplateHighlighter
-} from "../contents/gemini-dom"
+  TemplateHighlighter,
+  VIEWPORT_MARGIN_PX
+} from "../contents/chat-dom"
 
 describe("gemini-dom module", () => {
   beforeEach(() => {

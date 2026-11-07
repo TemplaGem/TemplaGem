@@ -17,7 +17,10 @@ import {
   getSyncQueue,
   saveStoredPrompts
 } from "../services/sync-storage"
-import { extractTemplateVariables, hasTemplateVariables } from "../utils/template"
+import {
+  extractTemplateVariables,
+  hasTemplateVariables
+} from "../utils/template"
 
 describe("Seed Initial Prompts on Frontend", () => {
   beforeEach(async () => {

@@ -223,9 +223,11 @@ export function setCollapsedInputCursor(
 /**
  * Extracts plain text from either textarea/input or contenteditable element.
  */
-export function getGeminiInputText(element: HTMLElement): string {
+export function getChatInputText(element: HTMLElement): string {
   if (isTextareaOrInput(element)) {
     return element.value
   }
   return element.textContent ?? ""
 }
+
+export const getGeminiInputText = getChatInputText

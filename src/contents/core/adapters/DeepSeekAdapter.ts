@@ -1,12 +1,9 @@
 import type { PlatformRule } from "../../../services/manifest/types"
+import { isTextareaOrInput, setInputSelectionRange } from "../../chat-selection"
 import {
   TemplateHighlighter,
   type TemplateVariableLocation
 } from "../../TemplateHighlighter"
-import {
-  isTextareaOrInput,
-  setInputSelectionRange
-} from "../../gemini-selection"
 import { BaseAdapter } from "./BaseAdapter"
 
 export class DeepSeekAdapter extends BaseAdapter {
@@ -47,4 +44,3 @@ export class DeepSeekAdapter extends BaseAdapter {
     }
   }
 }
-

@@ -1,15 +1,15 @@
 import { hasTemplateVariables, stripTemplateBrackets } from "../utils/template"
 import {
-  getGeminiInputText,
+  getChatInputText,
   isDeepSeekPlatform,
   isTextareaOrInput,
   setCollapsedInputCursor,
   setInputSelectionRange
-} from "./gemini-selection"
+} from "./chat-selection"
 import {
   highlightActiveVariableElement,
   resetModifiedTemplateVariables
-} from "./gemini-template-state"
+} from "./chat-template-state"
 import { TemplateHighlighter } from "./TemplateHighlighter"
 
 export let isProgrammaticInsert = false
@@ -138,7 +138,7 @@ export function dispatchInputEvent(element: HTMLElement, data: string): void {
 export function cleanTemplateBracketsInInput(element: HTMLElement): boolean {
   isProgrammaticInsert = true
   try {
-    const currentText = getGeminiInputText(element)
+    const currentText = getChatInputText(element)
     if (!hasTemplateVariables(currentText)) {
       return false
     }
@@ -205,7 +205,7 @@ export function cleanTemplateBracketsInInput(element: HTMLElement): boolean {
     }
 
     // 3. Fallback direct DOM update (if execCommand failed or text still has template braces)
-    if (!execSuccess || hasTemplateVariables(getGeminiInputText(element))) {
+    if (!execSuccess || hasTemplateVariables(getChatInputText(element))) {
       const spans = element.querySelectorAll<HTMLElement>(
         `.${TemplateHighlighter.VARIABLE_CLASS}`
       )
@@ -219,7 +219,7 @@ export function cleanTemplateBracketsInInput(element: HTMLElement): boolean {
         }
       })
 
-      if (hasTemplateVariables(getGeminiInputText(element))) {
+      if (hasTemplateVariables(getChatInputText(element))) {
         const paragraph = element.querySelector("p")
         if (paragraph) {
           paragraph.textContent = cleanedText
@@ -266,7 +266,7 @@ export function cleanTemplateBracketsInInput(element: HTMLElement): boolean {
  * is marked active with .ph-template-variable-active, and a collapsed cursor
  * is placed inside without applying standard text selection highlight.
  */
-export function insertTextIntoGeminiInput(
+export function insertTextIntoChatInput(
   element: HTMLElement,
   text: string
 ): void {
@@ -416,3 +416,5 @@ export function insertTextIntoGeminiInput(
     }
   }
 }
+
+export const insertTextIntoGeminiInput = insertTextIntoChatInput

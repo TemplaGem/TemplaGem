@@ -12,7 +12,7 @@ import { describe, expect, it, vi } from "vitest"
 
 import TagFilter from "../components/TagFilter/TagFilter"
 import TemplaGemLogo from "../components/TemplaGemLogo/TemplaGemLogo"
-import { GeminiHeader } from "../contents/components/GeminiHeader"
+import { GeminiHeader } from "../contents/components/ChatHeader"
 import {
   CloseIcon,
   EnterIcon,
@@ -20,11 +20,11 @@ import {
   RefreshIcon,
   SearchIcon,
   SparkleIcon
-} from "../contents/components/GeminiIcons"
-import { GeminiPromptItem } from "../contents/components/GeminiPromptItem"
-import { GeminiPromptList } from "../contents/components/GeminiPromptList"
-import { GeminiStateView } from "../contents/components/GeminiStateView"
-import { useGeminiPromptsQuery } from "../contents/hooks/useGeminiPromptsQuery"
+} from "../contents/components/ChatIcons"
+import { GeminiPromptItem } from "../contents/components/ChatPromptItem"
+import { GeminiPromptList } from "../contents/components/ChatPromptList"
+import { GeminiStateView } from "../contents/components/ChatStateView"
+import { useGeminiPromptsQuery } from "../contents/hooks/useChatPromptsQuery"
 import { useThemeStorage } from "../contents/hooks/useThemeStorage"
 import type { IPrompt } from "../types"
 import { THEME_STORAGE_KEY } from "../utils/theme"

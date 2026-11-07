@@ -160,7 +160,9 @@ describe("Modal edge cases and error handling", () => {
       await user.click(screen.getByRole("button", { name: /save changes/i }))
 
       // Should not throw "Prompt ID must be a valid MongoDB ObjectId"
-      expect(screen.queryByText(/valid MongoDB ObjectId/i)).not.toBeInTheDocument()
+      expect(
+        screen.queryByText(/valid MongoDB ObjectId/i)
+      ).not.toBeInTheDocument()
       expect(onUpdated).toHaveBeenCalledWith(
         expect.objectContaining({
           title: "Updated Local Prompt Title"
@@ -193,7 +195,9 @@ describe("Modal edge cases and error handling", () => {
       await user.click(screen.getByRole("button", { name: /save changes/i }))
 
       expect(await screen.findByText("Title is required")).toBeInTheDocument()
-      expect(screen.queryByText(/valid MongoDB ObjectId/i)).not.toBeInTheDocument()
+      expect(
+        screen.queryByText(/valid MongoDB ObjectId/i)
+      ).not.toBeInTheDocument()
     })
   })
 

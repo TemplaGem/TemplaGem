@@ -8,4 +8,3 @@ export class ClaudeAdapter extends BaseAdapter {
     super(rule)
   }
 }
-

@@ -55,4 +55,3 @@ export class ContainerDiscovery {
     return candidates[0] || null
   }
 }
-

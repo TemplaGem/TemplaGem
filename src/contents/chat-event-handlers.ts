@@ -1,42 +1,42 @@
 import { hasTemplateVariables } from "../utils/template"
-import { DiscoveryEngine } from "./core/discovery-engine"
 import {
-  findGeminiInput,
-  GEMINI_INPUT_SELECTOR,
-  isGeminiSendButton,
-  TEMPLAGEM_GEMINI_ROOT_ID
-} from "./gemini-elements"
+  CHAT_INPUT_SELECTOR,
+  findChatInput,
+  isChatSendButton,
+  TEMPLAGEM_ROOT_CONTAINER_ID
+} from "./chat-elements"
 import {
   cleanTemplateBracketsInInput,
   dispatchInputEvent,
   setNativeInputValue
-} from "./gemini-input-sync"
+} from "./chat-input-sync"
 import {
-  getGeminiInputText,
+  getChatInputText,
   getInputSelectionOffsets,
   isTextareaOrInput,
   setCollapsedInputCursor,
   setContentEditableSelection
-} from "./gemini-selection"
+} from "./chat-selection"
 import {
   isVariableModified,
   jumpToNextTemplateVariable,
   modifiedVariableIndices
-} from "./gemini-template-state"
+} from "./chat-template-state"
+import { DiscoveryEngine } from "./core/discovery-engine"
 import { TemplateHighlighter } from "./TemplateHighlighter"
 
 /**
  * Intercepts send triggers (click, mousedown, pointerdown) to strip template brackets
  * across all input elements (Gemini, ChatGPT, Claude, DeepSeek, Generic) before the message is sent.
  */
-export function handleGeminiSendTrigger(
+export function handleChatSendTrigger(
   event: Event,
   explicitInput: HTMLElement | null = null
 ): boolean {
   const target = event.target
   if (
     target instanceof Element &&
-    (target.closest(`#${TEMPLAGEM_GEMINI_ROOT_ID}`) ||
+    (target.closest(`#${TEMPLAGEM_ROOT_CONTAINER_ID}`) ||
       target.closest('[role="dialog"][aria-label*="TemplaGem" i]') ||
       target.closest('[class*="popover"]'))
   ) {
@@ -44,7 +44,7 @@ export function handleGeminiSendTrigger(
   }
 
   const isSubmitBtn =
-    isGeminiSendButton(target) ||
+    isChatSendButton(target) ||
     (target instanceof Element &&
       Boolean(
         target.closest(
@@ -62,9 +62,7 @@ export function handleGeminiSendTrigger(
     }
 
     if (typeof document !== "undefined") {
-      const inputs = document.querySelectorAll<HTMLElement>(
-        GEMINI_INPUT_SELECTOR
-      )
+      const inputs = document.querySelectorAll<HTMLElement>(CHAT_INPUT_SELECTOR)
       inputs.forEach((inp) => {
         if (cleanTemplateBracketsInInput(inp)) {
           anyCleaned = true
@@ -172,7 +170,7 @@ export function handleTemplateVariableTyping(
   }
 
   // Method 2: Textarea / Input or fallback
-  const text = getGeminiInputText(inputElement)
+  const text = getChatInputText(inputElement)
   const vars = TemplateHighlighter.findVariablesInText(text)
   if (vars.length === 0) return false
 
@@ -257,7 +255,7 @@ export function handleTemplateVariableTyping(
     setCollapsedInputCursor(inputElement, newCursorPos)
     dispatchInputEvent(inputElement, char)
 
-    const updatedText = getGeminiInputText(inputElement)
+    const updatedText = getChatInputText(inputElement)
     const updatedVars = TemplateHighlighter.findVariablesInText(updatedText)
     TemplateHighlighter.applyCustomHighlights(
       inputElement,
@@ -274,10 +272,10 @@ export function handleTemplateVariableTyping(
  * Intercepts paste events inside an unmodified template variable.
  * Replaces the placeholder variable name immediately with the pasted text.
  */
-export function handleGeminiTemplatePaste(event: ClipboardEvent): boolean {
+export function handleChatTemplatePaste(event: ClipboardEvent): boolean {
   const target = event.target
   if (!(target instanceof HTMLElement)) return false
-  const inputElement = target.closest<HTMLElement>(GEMINI_INPUT_SELECTOR)
+  const inputElement = target.closest<HTMLElement>(CHAT_INPUT_SELECTOR)
   if (!inputElement) return false
 
   const pastedText = event.clipboardData?.getData("text")
@@ -340,7 +338,7 @@ export function handleGeminiTemplatePaste(event: ClipboardEvent): boolean {
     }
   } else {
     // Contenteditable fallback paste (ProseMirror / ChatGPT / Claude)
-    const text = getGeminiInputText(inputElement)
+    const text = getChatInputText(inputElement)
     const vars = TemplateHighlighter.findVariablesInText(text)
     const selection = getInputSelectionOffsets(inputElement)
     if (selection) {
@@ -388,7 +386,7 @@ export function handleGeminiTemplatePaste(event: ClipboardEvent): boolean {
         setCollapsedInputCursor(inputElement, newPos)
         dispatchInputEvent(inputElement, pastedText)
 
-        const updatedText = getGeminiInputText(inputElement)
+        const updatedText = getChatInputText(inputElement)
         const updatedVars = TemplateHighlighter.findVariablesInText(updatedText)
         TemplateHighlighter.applyCustomHighlights(
           inputElement,
@@ -408,16 +406,15 @@ export function handleGeminiTemplatePaste(event: ClipboardEvent): boolean {
  * automatic erasure of placeholder names on typing,
  * and bracket stripping when Enter (plain, Cmd+Enter, or Ctrl+Enter) is pressed to submit.
  */
-export function handleGeminiTemplateKeyDown(event: KeyboardEvent): boolean {
+export function handleChatTemplateKeyDown(event: KeyboardEvent): boolean {
   const target = event.target
   if (!(target instanceof HTMLElement)) return false
 
   const inputElement =
-    findGeminiInput(target) ??
-    target.closest<HTMLElement>(GEMINI_INPUT_SELECTOR)
+    findChatInput(target) ?? target.closest<HTMLElement>(CHAT_INPUT_SELECTOR)
   if (!inputElement) return false
 
-  const text = getGeminiInputText(inputElement)
+  const text = getChatInputText(inputElement)
   if (!hasTemplateVariables(text)) return false
 
   // 1. Enter key: submit prompt and clean brackets
@@ -502,3 +499,7 @@ export function handleGeminiTemplateKeyDown(event: KeyboardEvent): boolean {
 
   return false
 }
+
+export const handleGeminiSendTrigger = handleChatSendTrigger
+export const handleGeminiTemplatePaste = handleChatTemplatePaste
+export const handleGeminiTemplateKeyDown = handleChatTemplateKeyDown

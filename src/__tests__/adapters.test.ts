@@ -19,22 +19,32 @@ describe("Platform Adapters & AdapterFactory", () => {
 
   describe("AdapterFactory", () => {
     it("instantiates correct adapter by URL or rule ID", () => {
-      const geminiAdapter = AdapterFactory.createAdapter("https://gemini.google.com/app")
+      const geminiAdapter = AdapterFactory.createAdapter(
+        "https://gemini.google.com/app"
+      )
       expect(geminiAdapter).toBeInstanceOf(GeminiAdapter)
       expect(geminiAdapter.platformId).toBe("gemini")
 
-      const chatgptAdapter = AdapterFactory.createAdapter("https://chatgpt.com/c/123")
+      const chatgptAdapter = AdapterFactory.createAdapter(
+        "https://chatgpt.com/c/123"
+      )
       expect(chatgptAdapter).toBeInstanceOf(ChatGPTAdapter)
       expect(chatgptAdapter.platformId).toBe("chatgpt")
 
-      const chatgptOldAdapter = AdapterFactory.createAdapter("https://chat.openai.com/chat")
+      const chatgptOldAdapter = AdapterFactory.createAdapter(
+        "https://chat.openai.com/chat"
+      )
       expect(chatgptOldAdapter).toBeInstanceOf(ChatGPTAdapter)
 
-      const claudeAdapter = AdapterFactory.createAdapter("https://claude.ai/chat")
+      const claudeAdapter = AdapterFactory.createAdapter(
+        "https://claude.ai/chat"
+      )
       expect(claudeAdapter).toBeInstanceOf(ClaudeAdapter)
       expect(claudeAdapter.platformId).toBe("claude")
 
-      const deepseekAdapter = AdapterFactory.createAdapter("https://chat.deepseek.com/")
+      const deepseekAdapter = AdapterFactory.createAdapter(
+        "https://chat.deepseek.com/"
+      )
       expect(deepseekAdapter).toBeInstanceOf(DeepSeekAdapter)
       expect(deepseekAdapter.platformId).toBe("deepseek")
 
@@ -60,25 +70,25 @@ describe("Platform Adapters & AdapterFactory", () => {
       qlDiv.className = "ql-editor"
       richText.appendChild(qlDiv)
       document.body.appendChild(richText)
-      expect(AdapterFactory.createAdapter("https://unknown.ai", null, qlDiv)).toBeInstanceOf(
-        GeminiAdapter
-      )
+      expect(
+        AdapterFactory.createAdapter("https://unknown.ai", null, qlDiv)
+      ).toBeInstanceOf(GeminiAdapter)
 
       // 2. prompt-textarea -> ChatGPT
       const gptInput = document.createElement("div")
       gptInput.id = "prompt-textarea"
       document.body.appendChild(gptInput)
-      expect(AdapterFactory.createAdapter("https://unknown.ai", null, gptInput)).toBeInstanceOf(
-        ChatGPTAdapter
-      )
+      expect(
+        AdapterFactory.createAdapter("https://unknown.ai", null, gptInput)
+      ).toBeInstanceOf(ChatGPTAdapter)
 
       // 3. chat-input -> DeepSeek
       const dsInput = document.createElement("textarea")
       dsInput.id = "chat-input"
       document.body.appendChild(dsInput)
-      expect(AdapterFactory.createAdapter("https://unknown.ai", null, dsInput)).toBeInstanceOf(
-        DeepSeekAdapter
-      )
+      expect(
+        AdapterFactory.createAdapter("https://unknown.ai", null, dsInput)
+      ).toBeInstanceOf(DeepSeekAdapter)
 
       // 4. ProseMirror in fieldset -> Claude
       const fieldset = document.createElement("fieldset")
@@ -86,15 +96,15 @@ describe("Platform Adapters & AdapterFactory", () => {
       claudeEditor.className = "ProseMirror"
       fieldset.appendChild(claudeEditor)
       document.body.appendChild(fieldset)
-      expect(AdapterFactory.createAdapter("https://unknown.ai", null, claudeEditor)).toBeInstanceOf(
-        ClaudeAdapter
-      )
+      expect(
+        AdapterFactory.createAdapter("https://unknown.ai", null, claudeEditor)
+      ).toBeInstanceOf(ClaudeAdapter)
 
       // 5. Unrecognized element -> defaults to GeminiAdapter
       const randomEl = document.createElement("div")
-      expect(AdapterFactory.createAdapter("https://unknown.ai", null, randomEl)).toBeInstanceOf(
-        GeminiAdapter
-      )
+      expect(
+        AdapterFactory.createAdapter("https://unknown.ai", null, randomEl)
+      ).toBeInstanceOf(GeminiAdapter)
     })
   })
 
@@ -104,7 +114,10 @@ describe("Platform Adapters & AdapterFactory", () => {
       insertText(text: string, input?: HTMLElement | null): void {
         const el = input || this.findInput()
         if (!el) return
-        if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) {
+        if (
+          el instanceof HTMLTextAreaElement ||
+          el instanceof HTMLInputElement
+        ) {
           el.value = text
         } else {
           el.textContent = text
@@ -147,7 +160,9 @@ describe("Platform Adapters & AdapterFactory", () => {
       form.appendChild(button)
       document.body.appendChild(form)
 
-      const rule = DEFAULT_EMBEDDED_MANIFEST.platforms.find((p) => p.id === "gemini")!
+      const rule = DEFAULT_EMBEDDED_MANIFEST.platforms.find(
+        (p) => p.id === "gemini"
+      )!
       const adapter = new GeminiAdapter(rule)
 
       expect(adapter.findInput(input)).toBe(input)
@@ -240,7 +255,9 @@ describe("Platform Adapters & AdapterFactory", () => {
       })
 
       // GenericAdapter when nativeSetter is undefined
-      const spyDesc = vi.spyOn(Object, "getOwnPropertyDescriptor").mockReturnValue(undefined)
+      const spyDesc = vi
+        .spyOn(Object, "getOwnPropertyDescriptor")
+        .mockReturnValue(undefined)
       const fallbackTextarea = document.createElement("textarea")
       document.body.appendChild(fallbackTextarea)
       generic.insertText("Fallback value direct assignment", fallbackTextarea)
@@ -256,7 +273,9 @@ describe("Platform Adapters & AdapterFactory", () => {
       editor.setAttribute("contenteditable", "true")
       document.body.appendChild(editor)
 
-      const rule = DEFAULT_EMBEDDED_MANIFEST.platforms.find((p) => p.id === "chatgpt")!
+      const rule = DEFAULT_EMBEDDED_MANIFEST.platforms.find(
+        (p) => p.id === "chatgpt"
+      )!
       const adapter = new ChatGPTAdapter(rule)
 
       let inputDispatched = false
@@ -267,7 +286,9 @@ describe("Platform Adapters & AdapterFactory", () => {
       adapter.insertText("Hello {{name}}, welcome to {{project}}!", editor)
 
       expect(inputDispatched).toBe(true)
-      expect(editor.textContent).toContain("Hello {{name}}, welcome to {{project}}!")
+      expect(editor.textContent).toContain(
+        "Hello {{name}}, welcome to {{project}}!"
+      )
 
       // Highlights
       adapter.applyVariableHighlights([], editor)
@@ -326,7 +347,9 @@ describe("Platform Adapters & AdapterFactory", () => {
       textarea.id = "chat-input"
       document.body.appendChild(textarea)
 
-      const rule = DEFAULT_EMBEDDED_MANIFEST.platforms.find((p) => p.id === "deepseek")!
+      const rule = DEFAULT_EMBEDDED_MANIFEST.platforms.find(
+        (p) => p.id === "deepseek"
+      )!
       const adapter = new DeepSeekAdapter(rule)
 
       const events: string[] = []
@@ -340,7 +363,9 @@ describe("Platform Adapters & AdapterFactory", () => {
       expect(events).toContain("change")
 
       // Highlights
-      const vars = TemplateHighlighter.findVariablesInText("DeepSeek prompt with {{query}}")
+      const vars = TemplateHighlighter.findVariablesInText(
+        "DeepSeek prompt with {{query}}"
+      )
       adapter.applyVariableHighlights(vars, textarea, 0)
       adapter.applyVariableHighlights(vars, null)
       adapter.clearVariableHighlights(textarea)
@@ -373,11 +398,15 @@ describe("Platform Adapters & AdapterFactory", () => {
       editor.setAttribute("contenteditable", "true")
       document.body.appendChild(editor)
 
-      const rule = DEFAULT_EMBEDDED_MANIFEST.platforms.find((p) => p.id === "claude")!
+      const rule = DEFAULT_EMBEDDED_MANIFEST.platforms.find(
+        (p) => p.id === "claude"
+      )!
       const adapter = new ClaudeAdapter(rule)
 
       adapter.insertText("Claude prompt template for {{topic}}", editor)
-      expect(editor.textContent).toContain("Claude prompt template for {{topic}}")
+      expect(editor.textContent).toContain(
+        "Claude prompt template for {{topic}}"
+      )
 
       // Highlights
       adapter.applyVariableHighlights([], editor)
@@ -445,7 +474,9 @@ describe("Platform Adapters & AdapterFactory", () => {
 
       const adapter = new ClaudeAdapter()
       adapter.insertText("Analyze {{code}} with focus on {{metric}}", editor)
-      expect(editor.textContent).toBe("Analyze {{code}} with focus on {{metric}}")
+      expect(editor.textContent).toBe(
+        "Analyze {{code}} with focus on {{metric}}"
+      )
     })
 
     it("sets cursor and updates textarea when inserting prompt with variables on DeepSeek", () => {
