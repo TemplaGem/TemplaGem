@@ -4,7 +4,7 @@ import React, { useRef, useState } from "react"
 
 import TagFilter from "../components/TagFilter/TagFilter"
 import type { IPrompt } from "../types"
-import { loadPromptsForContentScript } from "./chat-api"
+import { loadPromptsForContentScript } from "./helpers/chat-api"
 import {
   cleanTemplateBracketsInInput,
   computeChatPopoverPosition,
@@ -21,7 +21,7 @@ import {
   jumpToNextTemplateVariable,
   type ChatPopoverPosition,
   type GeminiPopoverPosition
-} from "./chat-dom"
+} from "./helpers/chat-dom"
 import {
   CHAT_INPUT_SELECTOR,
   detectChatPageTheme,
@@ -33,9 +33,9 @@ import {
   GEMINI_INPUT_SELECTOR,
   getOrCreateChatRootContainer,
   getOrCreateGeminiRootContainer
-} from "./chat-elements"
+} from "./helpers/chat-elements"
 import css from "./chat-prompts.module.scss"
-import { createDefaultQueryClient } from "./chat-query-client"
+import { createDefaultQueryClient } from "./helpers/chat-query-client"
 import { ChatHeader, GeminiHeader } from "./components/ChatHeader"
 import { ChatPromptList, GeminiPromptList } from "./components/ChatPromptList"
 import { ChatStateView, GeminiStateView } from "./components/ChatStateView"
@@ -59,7 +59,7 @@ import {
 } from "./hooks/useChatPromptsQuery"
 import { usePlatformTheme } from "./hooks/usePlatformTheme"
 import { useThemeStorage } from "./hooks/useThemeStorage"
-import { TemplateHighlighter } from "./TemplateHighlighter"
+import { TemplateHighlighter } from "./helpers/TemplateHighlighter"
 
 import "./template-variables.scss"
 

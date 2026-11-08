@@ -2,14 +2,14 @@ import { useEffect, useRef, type MutableRefObject, type RefObject } from "react"
 
 import type { IPrompt } from "../../types"
 import { hasTemplateVariables } from "../../utils/template"
-import { findChatInput } from "../chat-elements"
+import { findChatInput } from "../helpers/chat-elements"
 import {
   handleChatSendTrigger,
   handleChatTemplateKeyDown,
   handleChatTemplatePaste
-} from "../chat-event-handlers"
-import { isProgrammaticInsert } from "../chat-input-sync"
-import { getChatInputText } from "../chat-selection"
+} from "../helpers/chat-event-handlers"
+import { isProgrammaticInsert } from "../helpers/chat-input-sync"
+import { getChatInputText } from "../helpers/chat-selection"
 
 export interface UseChatOverlayEventsOptions {
   isOpen: boolean

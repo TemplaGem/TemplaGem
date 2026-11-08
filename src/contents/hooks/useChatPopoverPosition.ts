@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
-import { findChatInput, findChatInputContainer } from "../chat-elements"
+import { findChatInput, findChatInputContainer } from "../helpers/chat-elements"
 import {
   computeChatPopoverPosition,
   type ChatPopoverPosition
-} from "../chat-position"
+} from "../helpers/chat-position"
 
 export function useChatPopoverPosition(
   isOpen: boolean,

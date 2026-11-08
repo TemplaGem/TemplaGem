@@ -8,7 +8,7 @@ import {
   GUEST_MODE_STORAGE_KEY,
   REFRESH_TOKEN_STORAGE_KEY
 } from "../../utils/auth"
-import { loadPromptsForContentScript } from "../chat-api"
+import { loadPromptsForContentScript } from "../helpers/chat-api"
 
 export const CHAT_PROMPTS_QUERY_KEY = ["chat-prompts"] as const
 export const GEMINI_PROMPTS_QUERY_KEY = CHAT_PROMPTS_QUERY_KEY

@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { TEMPLAGEM_GEMINI_ROOT_ID } from "../contents/chat-elements"
+import { TEMPLAGEM_GEMINI_ROOT_ID } from "../contents/helpers/chat-elements"
 import { AdapterFactory } from "../contents/core/adapters/AdapterFactory"
 import { ChatGPTAdapter } from "../contents/core/adapters/ChatGPTAdapter"
 import { ClaudeAdapter } from "../contents/core/adapters/ClaudeAdapter"

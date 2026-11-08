@@ -6,12 +6,12 @@ import {
   registerBackgroundMessageListener,
   TEMPLAGEM_GET_PROMPTS_MESSAGE
 } from "../background"
-import { loadPromptsForContentScript } from "../contents/chat-api"
+import { loadPromptsForContentScript } from "../contents/helpers/chat-api"
 import {
   POPOVER_OFFSET_PX,
   resetModifiedTemplateVariables,
   setProgrammaticInsert
-} from "../contents/chat-dom"
+} from "../contents/helpers/chat-dom"
 import GeminiPromptsOverlay, {
   computePopoverPosition,
   detectPageTheme,

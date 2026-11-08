@@ -7,7 +7,7 @@ import { ClaudeAdapter } from "../contents/core/adapters/ClaudeAdapter"
 import { DeepSeekAdapter } from "../contents/core/adapters/DeepSeekAdapter"
 import { GeminiAdapter } from "../contents/core/adapters/GeminiAdapter"
 import { GenericAdapter } from "../contents/core/adapters/GenericAdapter"
-import { TemplateHighlighter } from "../contents/TemplateHighlighter"
+import { TemplateHighlighter } from "../contents/helpers/TemplateHighlighter"
 import { DEFAULT_EMBEDDED_MANIFEST } from "../services/manifest/manifest-service"
 import type { PlatformRule } from "../services/manifest/types"
 

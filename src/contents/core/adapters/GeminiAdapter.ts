@@ -1,5 +1,5 @@
 import type { PlatformRule } from "../../../services/manifest/types"
-import { insertTextIntoChatInput } from "../../chat-input-sync"
+import { insertTextIntoChatInput } from "../../helpers/chat-input-sync"
 import { BaseAdapter } from "./BaseAdapter"
 
 export class GeminiAdapter extends BaseAdapter {

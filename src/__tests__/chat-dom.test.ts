@@ -31,7 +31,7 @@ import {
   TEMPLAGEM_TEMPLATE_STYLE_ID,
   TemplateHighlighter,
   VIEWPORT_MARGIN_PX
-} from "../contents/chat-dom"
+} from "../contents/helpers/chat-dom"
 
 describe("gemini-dom module", () => {
   beforeEach(() => {

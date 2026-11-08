@@ -3,17 +3,17 @@ import {
   type ResolvedPlatformTheme
 } from "../../../services/manifest/theme-utils"
 import type { PlatformRule } from "../../../services/manifest/types"
-import { insertTextIntoChatInput } from "../../chat-input-sync"
+import { insertTextIntoChatInput } from "../../helpers/chat-input-sync"
 import {
   getContentEditableSelectionOffsets,
   isTextareaOrInput,
   setCollapsedInputCursor,
   setContentEditableSelection
-} from "../../chat-selection"
+} from "../../helpers/chat-selection"
 import {
   TemplateHighlighter,
   type TemplateVariableLocation
-} from "../../TemplateHighlighter"
+} from "../../helpers/TemplateHighlighter"
 import { DiscoveryEngine } from "../discovery-engine"
 import type { ChatInputAdapter } from "../types"
 

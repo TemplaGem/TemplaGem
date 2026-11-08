@@ -489,7 +489,7 @@ describe("useGeminiOverlayEvents", () => {
 
     // 5. Input event with programmatic insert guard
     const { setProgrammaticInsert } =
-      await import("../contents/chat-input-sync")
+      await import("../contents/helpers/chat-input-sync")
     setProgrammaticInsert(true)
     setIsOpen.mockClear()
     act(() => {
