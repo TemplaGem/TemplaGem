@@ -9,7 +9,7 @@ import {
   type ResolvedPlatformTheme
 } from "../../services/manifest/theme-utils"
 import type { PlatformRule } from "../../services/manifest/types"
-import { TEMPLAGEM_ROOT_CONTAINER_ID, TEMPLAGEM_GEMINI_ROOT_ID } from "../helpers/chat-elements"
+import { TEMPLAGEM_ROOT_CONTAINER_ID } from "../helpers/chat-elements"
 
 export interface PlatformThemeHookResult {
   rule: PlatformRule | null

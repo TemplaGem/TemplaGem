@@ -5,7 +5,7 @@ import {
   type ThemeMode,
   type ThemePreference
 } from "../../utils/theme"
-import { detectChatPageTheme, detectGeminiPageTheme } from "../helpers/chat-elements"
+import { detectChatPageTheme } from "../helpers/chat-elements"
 
 function resolveInitialTheme(
   initialTheme?: ThemeMode | ThemePreference

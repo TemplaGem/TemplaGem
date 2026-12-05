@@ -2,7 +2,7 @@ import React, { useEffect } from "react"
 
 import type { IPrompt } from "../../types"
 import css from "../chat-prompts.module.scss"
-import { ChatPromptItem, GeminiPromptItem } from "./ChatPromptItem"
+import { ChatPromptItem } from "./ChatPromptItem"
 
 export interface ChatPromptListProps {
   prompts: IPrompt[]

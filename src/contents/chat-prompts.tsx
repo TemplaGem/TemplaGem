@@ -8,7 +8,6 @@ import { loadPromptsForContentScript } from "./helpers/chat-api"
 import {
   cleanTemplateBracketsInInput,
   computeChatPopoverPosition,
-  computeGeminiPopoverPosition,
   handleChatSendTrigger,
   handleChatTemplateKeyDown,
   handleChatTemplatePaste,
@@ -17,7 +16,6 @@ import {
   handleGeminiTemplatePaste,
   handleTemplateVariableTyping,
   insertTextIntoChatInput,
-  insertTextIntoGeminiInput,
   jumpToNextTemplateVariable,
   type ChatPopoverPosition,
   type GeminiPopoverPosition
@@ -25,20 +23,16 @@ import {
 import {
   CHAT_INPUT_SELECTOR,
   detectChatPageTheme,
-  detectGeminiPageTheme,
   findChatInput,
   findChatInputContainer,
-  findGeminiInput,
   findGeminiInputContainer,
-  GEMINI_INPUT_SELECTOR,
-  getOrCreateChatRootContainer,
-  getOrCreateGeminiRootContainer
+  getOrCreateChatRootContainer
 } from "./helpers/chat-elements"
 import css from "./chat-prompts.module.scss"
 import { createDefaultQueryClient } from "./helpers/chat-query-client"
-import { ChatHeader, GeminiHeader } from "./components/ChatHeader"
-import { ChatPromptList, GeminiPromptList } from "./components/ChatPromptList"
-import { ChatStateView, GeminiStateView } from "./components/ChatStateView"
+import { ChatHeader } from "./components/ChatHeader"
+import { ChatPromptList } from "./components/ChatPromptList"
+import { ChatStateView } from "./components/ChatStateView"
 import { AdapterFactory } from "./core/adapters/AdapterFactory"
 import { DiscoveryEngine } from "./core/discovery-engine"
 import {
