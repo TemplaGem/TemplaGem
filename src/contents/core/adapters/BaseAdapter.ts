@@ -3,13 +3,13 @@ import {
   type ResolvedPlatformTheme
 } from "../../../services/manifest/theme-utils"
 import type { PlatformRule } from "../../../services/manifest/types"
-import { insertTextIntoGeminiInput } from "../../helpers/gemini-input-sync"
+import { insertTextIntoChatInput } from "../../helpers/chat-input-sync"
 import {
   getContentEditableSelectionOffsets,
   isTextareaOrInput,
   setCollapsedInputCursor,
   setContentEditableSelection
-} from "../../helpers/gemini-selection"
+} from "../../helpers/chat-selection"
 import {
   TemplateHighlighter,
   type TemplateVariableLocation
@@ -61,7 +61,7 @@ export abstract class BaseAdapter implements ChatInputAdapter {
   insertText(text: string, input?: HTMLElement | null): void {
     const el = input || this.findInput()
     if (!el) return
-    insertTextIntoGeminiInput(el, text)
+    insertTextIntoChatInput(el, text)
   }
 
   getSelectionOffsets(
@@ -119,4 +119,3 @@ export abstract class BaseAdapter implements ChatInputAdapter {
     }
   }
 }
-

@@ -8,7 +8,7 @@ import {
   type SortOption
 } from "../../utils/prompt-sort"
 
-export function useGeminiPromptFilters(
+export function useChatPromptFilters(
   prompts: IPrompt[],
   isOpen: boolean,
   initialSortOption?: SortOption
@@ -119,3 +119,7 @@ export function useGeminiPromptFilters(
     filteredPromptsRef
   }
 }
+
+export const useGeminiPromptFilters = useChatPromptFilters
+export type UseChatPromptFiltersResult = ReturnType<typeof useChatPromptFilters>
+export type UseGeminiPromptFiltersResult = UseChatPromptFiltersResult

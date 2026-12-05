@@ -48,4 +48,3 @@ export class Tier1ManifestDiscovery {
     return null
   }
 }
-

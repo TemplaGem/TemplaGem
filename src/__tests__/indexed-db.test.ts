@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { setCachedPrompts } from "../prompts-api"
 import {
   clearPromptsDB,
   DB_NAME,
@@ -20,8 +21,8 @@ import {
   setMetaDB
 } from "../services/indexed-db"
 import {
-  generateTempId,
   clearSyncQueue,
+  generateTempId,
   getLastSyncTimestamp,
   getStoredPrompts,
   getSyncQueue,
@@ -32,7 +33,6 @@ import {
   saveSyncStatus,
   subscribeSyncStatus
 } from "../services/sync-storage"
-import { setCachedPrompts } from "../prompts-api"
 import type { IPrompt } from "../types"
 
 describe("IndexedDB Storage Layer (templagem_db)", () => {
@@ -214,18 +214,25 @@ describe("IndexedDB Storage Layer (templagem_db)", () => {
       await deleteMetaDB("syncStatus")
       await deleteMetaDB("lastSyncTimestamp")
       delete (mockStorage as Record<string, unknown>)["templagem_sync_status"]
-      delete (mockStorage as Record<string, unknown>)["templagem_last_sync_timestamp"]
+      delete (mockStorage as Record<string, unknown>)[
+        "templagem_last_sync_timestamp"
+      ]
       delete (mockStorage as Record<string, unknown>)["templagem_prompts_cache"]
 
       window.localStorage.setItem("templagem_sync_status", "error")
-      window.localStorage.setItem("templagem_last_sync_timestamp", "2026-10-26T16:00:00.000Z")
+      window.localStorage.setItem(
+        "templagem_last_sync_timestamp",
+        "2026-10-26T16:00:00.000Z"
+      )
       window.localStorage.setItem(
         "templagem_prompts_cache",
         JSON.stringify([{ _id: "p2", title: "P2", body: "B2", tags: [] }])
       )
 
       // Mock chrome throws to force fallback to localStorage
-      vi.spyOn(stub.storage.local, "get").mockRejectedValue(new Error("Chrome down"))
+      vi.spyOn(stub.storage.local, "get").mockRejectedValue(
+        new Error("Chrome down")
+      )
 
       expect(await getSyncStatus()).toBe("error")
       expect(await getLastSyncTimestamp()).toBe("2026-10-26T16:00:00.000Z")
@@ -238,7 +245,9 @@ describe("IndexedDB Storage Layer (templagem_db)", () => {
       setCachedPrompts([])
       window.localStorage.clear()
       vi.spyOn(stub.storage.local, "get").mockResolvedValue({
-        templagem_prompts_cache: [{ _id: "chrome-p", title: "Chrome P", body: "B", tags: [] }]
+        templagem_prompts_cache: [
+          { _id: "chrome-p", title: "Chrome P", body: "B", tags: [] }
+        ]
       })
       const storedFromChrome = await getStoredPrompts()
       expect(storedFromChrome).toHaveLength(1)
@@ -265,7 +274,9 @@ describe("IndexedDB Storage Layer (templagem_db)", () => {
       // Test getStoredPrompts with non-empty cached prompts when DB not initialized
       await clearPromptsDB()
       await deleteMetaDB("prompts_initialized")
-      setCachedPrompts([{ _id: "cached-1", title: "Cached", body: "B", tags: [] }])
+      setCachedPrompts([
+        { _id: "cached-1", title: "Cached", body: "B", tags: [] }
+      ])
       const fromCached = await getStoredPrompts()
       expect(fromCached).toHaveLength(1)
       expect(fromCached[0]._id).toBe("cached-1")
@@ -277,7 +288,9 @@ describe("IndexedDB Storage Layer (templagem_db)", () => {
       // 1. Prompts in DB but prompts_initialized is not set
       await clearPromptsDB()
       await deleteMetaDB("prompts_initialized")
-      await putPromptsDB([{ _id: "init-p1", title: "Init P1", body: "B", tags: [] }])
+      await putPromptsDB([
+        { _id: "init-p1", title: "Init P1", body: "B", tags: [] }
+      ])
       const fromDB = await getStoredPrompts()
       expect(fromDB).toHaveLength(1)
       expect(fromDB[0]._id).toBe("init-p1")
@@ -489,14 +502,12 @@ describe("IndexedDB Storage Layer (templagem_db)", () => {
         expect(db2).toBe(mockDb)
         expect(mockFactory.open).toHaveBeenCalledTimes(1)
         expect(mockFactory.open).toHaveBeenCalledWith(DB_NAME, DB_VERSION)
-        expect(mockDb.createObjectStore).toHaveBeenCalledWith(
-          PROMPTS_STORE,
-          { keyPath: "_id" }
-        )
-        expect(mockDb.createObjectStore).toHaveBeenCalledWith(
-          META_STORE,
-          { keyPath: "key" }
-        )
+        expect(mockDb.createObjectStore).toHaveBeenCalledWith(PROMPTS_STORE, {
+          keyPath: "_id"
+        })
+        expect(mockDb.createObjectStore).toHaveBeenCalledWith(META_STORE, {
+          keyPath: "key"
+        })
 
         // Test DB operations with simulated IDB
         const testPrompt: IPrompt = {
@@ -539,7 +550,12 @@ describe("IndexedDB Storage Layer (templagem_db)", () => {
         // Test putPromptsDB and prompts with id / clientTempId or without key
         await putPromptsDB([
           { id: "with-id-only", title: "With ID", body: "B", tags: [] },
-          { clientTempId: "with-clientTempId", title: "With TempId", body: "B", tags: [] },
+          {
+            clientTempId: "with-clientTempId",
+            title: "With TempId",
+            body: "B",
+            tags: []
+          },
           { title: "No Key", body: "B", tags: [] }
         ])
         expect(await getPromptDB("with-id-only")).not.toBeNull()
@@ -557,7 +573,12 @@ describe("IndexedDB Storage Layer (templagem_db)", () => {
     it("handles putPromptsDB in fallback mode with different key formats or missing keys", async () => {
       await putPromptsDB([
         { id: "fallback-id", title: "Fallback ID", body: "B", tags: [] },
-        { clientTempId: "fallback-temp", title: "Fallback Temp", body: "B", tags: [] },
+        {
+          clientTempId: "fallback-temp",
+          title: "Fallback Temp",
+          body: "B",
+          tags: []
+        },
         { title: "No key", body: "B", tags: [] }
       ])
       expect(await getPromptDB("fallback-id")).not.toBeNull()
@@ -578,6 +599,5 @@ describe("IndexedDB Storage Layer (templagem_db)", () => {
       expect(prompts).toHaveLength(1)
       expect(prompts[0]._id).toBe("new-1")
     })
-
   })
 })

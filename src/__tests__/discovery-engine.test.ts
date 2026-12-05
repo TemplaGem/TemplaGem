@@ -278,7 +278,11 @@ describe("DiscoveryEngine (Cascading Input Discovery)", () => {
       document.body.appendChild(elNearBottom)
 
       const originalInnerHeight = window.innerHeight
-      Object.defineProperty(window, "innerHeight", { value: 1000, configurable: true, writable: true })
+      Object.defineProperty(window, "innerHeight", {
+        value: 1000,
+        configurable: true,
+        writable: true
+      })
 
       elNearBottom.getBoundingClientRect = () => ({
         top: 700,
@@ -311,7 +315,11 @@ describe("DiscoveryEngine (Cascading Input Discovery)", () => {
         toJSON: () => {}
       })
 
-      Object.defineProperty(window, "innerHeight", { value: originalInnerHeight, configurable: true, writable: true })
+      Object.defineProperty(window, "innerHeight", {
+        value: originalInnerHeight,
+        configurable: true,
+        writable: true
+      })
     })
   })
 })

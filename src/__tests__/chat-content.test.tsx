@@ -6,19 +6,19 @@ import {
   registerBackgroundMessageListener,
   TEMPLAGEM_GET_PROMPTS_MESSAGE
 } from "../background"
-import { loadPromptsForContentScript } from "../contents/helpers/gemini-api"
+import { loadPromptsForContentScript } from "../contents/helpers/chat-api"
 import {
   POPOVER_OFFSET_PX,
   resetModifiedTemplateVariables,
   setProgrammaticInsert
-} from "../contents/helpers/gemini-dom"
+} from "../contents/helpers/chat-dom"
 import GeminiPromptsOverlay, {
   computePopoverPosition,
   detectPageTheme,
   findGeminiInputTarget,
   getRootContainer,
   insertPromptIntoElement
-} from "../contents/gemini-prompts"
+} from "../contents/chat-prompts"
 import * as promptsApiModule from "../prompts-api"
 import type { IPrompt } from "../types"
 import {
@@ -323,7 +323,7 @@ describe("Background script & Gemini content script", () => {
       expect(screen.getByText("Summarize Article")).toBeInTheDocument()
 
       // Filter by #tag
-      const searchInput = screen.getByLabelText("Search Gemini prompts")
+      const searchInput = screen.getByLabelText(/Search (?:Gemini )?prompts/i)
       fireEvent.change(searchInput, { target: { value: "#review" } })
 
       expect(screen.getByText("Code Review Assistant")).toBeInTheDocument()
@@ -692,7 +692,7 @@ describe("Background script & Gemini content script", () => {
       fireEvent.click(textarea)
 
       await screen.findByText("Code Review Assistant")
-      const searchInput = screen.getByLabelText("Search Gemini prompts")
+      const searchInput = screen.getByLabelText(/Search (?:Gemini )?prompts/i)
 
       // ArrowDown to move to second prompt
       fireEvent.keyDown(searchInput, { key: "ArrowDown" })
@@ -886,7 +886,7 @@ describe("Background script & Gemini content script", () => {
       })
 
       // 1. Typing in search field inside popover does NOT close popover
-      const searchInput = screen.getByLabelText("Search Gemini prompts")
+      const searchInput = screen.getByLabelText(/Search (?:Gemini )?prompts/i)
       fireEvent.keyDown(searchInput, { key: "a" })
       expect(screen.getByRole("dialog")).toBeInTheDocument()
 

@@ -61,4 +61,3 @@ export class Tier3FocusDiscovery {
     this.lastActiveInput = null
   }
 }
-

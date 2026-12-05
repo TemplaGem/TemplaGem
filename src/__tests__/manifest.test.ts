@@ -19,13 +19,19 @@ describe("ManifestService & URL Matching", () => {
   describe("matchUrlPattern", () => {
     it("matches wildcards and exact URLs correctly", () => {
       expect(
-        matchUrlPattern("https://gemini.google.com/app/123", "https://gemini.google.com/*")
+        matchUrlPattern(
+          "https://gemini.google.com/app/123",
+          "https://gemini.google.com/*"
+        )
       ).toBe(true)
       expect(
         matchUrlPattern("https://chatgpt.com/c/abc", "https://chatgpt.com/*")
       ).toBe(true)
       expect(
-        matchUrlPattern("https://chat.deepseek.com/", "https://chat.deepseek.com/*")
+        matchUrlPattern(
+          "https://chat.deepseek.com/",
+          "https://chat.deepseek.com/*"
+        )
       ).toBe(true)
       expect(
         matchUrlPattern("https://claude.ai/chat/1", "https://claude.ai/*")
@@ -136,7 +142,9 @@ describe("ManifestService & URL Matching", () => {
       expect(manifest.version).toBe(2)
       expect(manifest.platforms[0].name).toBe("ChatGPT Updated")
       expect(mockStorage[PLATFORMS_MANIFEST_STORAGE_KEY]).toEqual(mockManifest)
-      expect(typeof mockStorage[PLATFORMS_MANIFEST_LAST_FETCH_KEY]).toBe("number")
+      expect(typeof mockStorage[PLATFORMS_MANIFEST_LAST_FETCH_KEY]).toBe(
+        "number"
+      )
     })
 
     it("falls back to cached or embedded default when network fails", async () => {
@@ -156,7 +164,9 @@ describe("ManifestService & URL Matching", () => {
 
       const manifest = await ManifestService.getManifest()
       expect(manifest.version).toBe(DEFAULT_EMBEDDED_MANIFEST.version)
-      expect(manifest.platforms.length).toBe(DEFAULT_EMBEDDED_MANIFEST.platforms.length)
+      expect(manifest.platforms.length).toBe(
+        DEFAULT_EMBEDDED_MANIFEST.platforms.length
+      )
     })
 
     it("returns stored manifest when within TTL and forceRefresh is false", async () => {
@@ -183,13 +193,19 @@ describe("ManifestService & URL Matching", () => {
     })
 
     it("validates manifest via validateManifest and resolves rule via getActiveRuleForUrl", async () => {
-      const validated = ManifestService.validateManifest(DEFAULT_EMBEDDED_MANIFEST)
+      const validated = ManifestService.validateManifest(
+        DEFAULT_EMBEDDED_MANIFEST
+      )
       expect(validated.version).toBe(DEFAULT_EMBEDDED_MANIFEST.version)
 
-      const rule = await ManifestService.getActiveRuleForUrl("https://gemini.google.com/app")
+      const rule = await ManifestService.getActiveRuleForUrl(
+        "https://gemini.google.com/app"
+      )
       expect(rule?.id).toBe("gemini")
 
-      const nonExistent = await ManifestService.getActiveRuleForUrl("https://unsupported.domain")
+      const nonExistent = await ManifestService.getActiveRuleForUrl(
+        "https://unsupported.domain"
+      )
       expect(nonExistent).toBeNull()
     })
 
@@ -199,4 +215,3 @@ describe("ManifestService & URL Matching", () => {
     })
   })
 })
-

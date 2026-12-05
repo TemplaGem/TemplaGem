@@ -2,16 +2,16 @@ import { useEffect, useRef, type MutableRefObject, type RefObject } from "react"
 
 import type { IPrompt } from "../../types"
 import { hasTemplateVariables } from "../../utils/template"
-import { findGeminiInput } from "../helpers/gemini-elements"
+import { findChatInput } from "../helpers/chat-elements"
 import {
-  handleGeminiSendTrigger,
-  handleGeminiTemplateKeyDown,
-  handleGeminiTemplatePaste
-} from "../helpers/gemini-event-handlers"
-import { isProgrammaticInsert } from "../helpers/gemini-input-sync"
-import { getGeminiInputText } from "../helpers/gemini-selection"
+  handleChatSendTrigger,
+  handleChatTemplateKeyDown,
+  handleChatTemplatePaste
+} from "../helpers/chat-event-handlers"
+import { isProgrammaticInsert } from "../helpers/chat-input-sync"
+import { getChatInputText } from "../helpers/chat-selection"
 
-export interface UseGeminiOverlayEventsOptions {
+export interface UseChatOverlayEventsOptions {
   isOpen: boolean
   setIsOpen: (open: boolean) => void
   popoverRef: RefObject<HTMLElement | null>
@@ -23,7 +23,7 @@ export interface UseGeminiOverlayEventsOptions {
   updatePositionForTarget: (target: EventTarget | null) => boolean
 }
 
-export function useGeminiOverlayEvents({
+export function useChatOverlayEvents({
   isOpen,
   setIsOpen,
   popoverRef,
@@ -33,7 +33,7 @@ export function useGeminiOverlayEvents({
   setSelectedIndex,
   handleSelectPrompt,
   updatePositionForTarget
-}: UseGeminiOverlayEventsOptions) {
+}: UseChatOverlayEventsOptions) {
   const isDismissedRef = useRef(false)
   const isOpenRef = useRef(isOpen)
   isOpenRef.current = isOpen
@@ -64,8 +64,8 @@ export function useGeminiOverlayEvents({
 
       const input =
         activeInputRef.current ??
-        (target instanceof HTMLElement ? findGeminiInput(target) : null)
-      if (input && hasTemplateVariables(getGeminiInputText(input))) {
+        (target instanceof HTMLElement ? findChatInput(target) : null)
+      if (input && hasTemplateVariables(getChatInputText(input))) {
         return
       }
 
@@ -106,8 +106,8 @@ export function useGeminiOverlayEvents({
 
       const input =
         activeInputRef.current ??
-        (target instanceof HTMLElement ? findGeminiInput(target) : null)
-      if (input && hasTemplateVariables(getGeminiInputText(input))) {
+        (target instanceof HTMLElement ? findChatInput(target) : null)
+      if (input && hasTemplateVariables(getChatInputText(input))) {
         return
       }
 
@@ -121,7 +121,7 @@ export function useGeminiOverlayEvents({
         activeInputRef.current &&
         (!relatedTarget || !activeInputRef.current.contains(relatedTarget))
       ) {
-        const text = getGeminiInputText(activeInputRef.current).trim()
+        const text = getChatInputText(activeInputRef.current).trim()
         if (!text) {
           isDismissedRef.current = false
         }
@@ -129,11 +129,11 @@ export function useGeminiOverlayEvents({
     }
 
     const handlePointerDown = (event: PointerEvent) => {
-      handleGeminiSendTrigger(event, activeInputRef.current)
+      handleChatSendTrigger(event, activeInputRef.current)
     }
 
     const handleClick = (event: MouseEvent) => {
-      handleGeminiSendTrigger(event, activeInputRef.current)
+      handleChatSendTrigger(event, activeInputRef.current)
       const target = event.target
       if (target instanceof Node && isTargetInsidePopover(target, event)) {
         return
@@ -141,8 +141,8 @@ export function useGeminiOverlayEvents({
 
       const input =
         activeInputRef.current ??
-        (target instanceof HTMLElement ? findGeminiInput(target) : null)
-      if (input && hasTemplateVariables(getGeminiInputText(input))) {
+        (target instanceof HTMLElement ? findChatInput(target) : null)
+      if (input && hasTemplateVariables(getChatInputText(input))) {
         return
       }
 
@@ -151,7 +151,7 @@ export function useGeminiOverlayEvents({
     }
 
     const handleMouseDownOutside = (event: MouseEvent) => {
-      handleGeminiSendTrigger(event, activeInputRef.current)
+      handleChatSendTrigger(event, activeInputRef.current)
       const target = event.target
       if (!(target instanceof Node)) {
         return
@@ -167,7 +167,7 @@ export function useGeminiOverlayEvents({
     }
 
     const handleSubmit = (event: Event) => {
-      handleGeminiSendTrigger(event, activeInputRef.current)
+      handleChatSendTrigger(event, activeInputRef.current)
     }
 
     const dismissOnTyping = () => {
@@ -180,15 +180,15 @@ export function useGeminiOverlayEvents({
       const isInsidePopover = isTargetInsidePopover(target, event)
       const input =
         activeInputRef.current ??
-        (target instanceof HTMLElement ? findGeminiInput(target) : null)
+        (target instanceof HTMLElement ? findChatInput(target) : null)
       const hasVars = input
-        ? hasTemplateVariables(getGeminiInputText(input))
+        ? hasTemplateVariables(getChatInputText(input))
         : false
 
       // If the editor already contains a template with variables, template navigation
       // (Tab, arrows) and variable editing/submission in the editor take absolute precedence!
       if (hasVars && !isInsidePopover) {
-        if (handleGeminiTemplateKeyDown(event)) {
+        if (handleChatTemplateKeyDown(event)) {
           dismissOnTyping()
           return
         }
@@ -199,7 +199,7 @@ export function useGeminiOverlayEvents({
       }
 
       if (!isOpenRef.current) {
-        handleGeminiTemplateKeyDown(event)
+        handleChatTemplateKeyDown(event)
         return
       }
 
@@ -211,13 +211,13 @@ export function useGeminiOverlayEvents({
         return
       }
 
-      const isGeminiInputTarget =
+      const isChatInputTarget =
         target === activeInputRef.current ||
-        (target instanceof HTMLElement && Boolean(findGeminiInput(target)))
+        (target instanceof HTMLElement && Boolean(findChatInput(target)))
 
       if (
         isInsidePopover ||
-        isGeminiInputTarget ||
+        isChatInputTarget ||
         !target ||
         target === document.body
       ) {
@@ -270,7 +270,7 @@ export function useGeminiOverlayEvents({
       }
 
       // First priority: handle template navigation or variable typing
-      if (handleGeminiTemplateKeyDown(event)) {
+      if (handleChatTemplateKeyDown(event)) {
         dismissOnTyping()
         return
       }
@@ -298,7 +298,7 @@ export function useGeminiOverlayEvents({
       if (!isTargetInsidePopover(target, event)) {
         dismissOnTyping()
       }
-      handleGeminiTemplatePaste(event)
+      handleChatTemplatePaste(event)
     }
 
     const handleInput = (event: Event) => {
@@ -309,7 +309,7 @@ export function useGeminiOverlayEvents({
       if (!isTargetInsidePopover(target, event)) {
         const input =
           activeInputRef.current ??
-          (target instanceof HTMLElement ? findGeminiInput(target) : null)
+          (target instanceof HTMLElement ? findChatInput(target) : null)
         const targetValue =
           target &&
           "value" in target &&
@@ -317,7 +317,7 @@ export function useGeminiOverlayEvents({
             ? (target as { value: string }).value
             : null
         const text = (
-          targetValue ?? (input ? getGeminiInputText(input) : "")
+          targetValue ?? (input ? getChatInputText(input) : "")
         ).trim()
         if (!text) {
           isDismissedRef.current = false
@@ -368,3 +368,6 @@ export function useGeminiOverlayEvents({
     }
   }, [])
 }
+
+export const useGeminiOverlayEvents = useChatOverlayEvents
+export type UseGeminiOverlayEventsOptions = UseChatOverlayEventsOptions

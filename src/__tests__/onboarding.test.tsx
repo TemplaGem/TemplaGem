@@ -182,19 +182,25 @@ describe("Popup Onboarding Integration", () => {
     render(<Popup />)
 
     // Automatically shows onboarding guide
-    expect(await screen.findByRole("dialog", { name: /templagem onboarding guide/i })).toBeInTheDocument()
+    expect(
+      await screen.findByRole("dialog", { name: /templagem onboarding guide/i })
+    ).toBeInTheDocument()
 
     // Skip onboarding
     await user.click(screen.getByRole("button", { name: /skip onboarding/i }))
     await waitFor(() => {
-      expect(screen.queryByRole("dialog", { name: /templagem onboarding guide/i })).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole("dialog", { name: /templagem onboarding guide/i })
+      ).not.toBeInTheDocument()
     })
 
     // Click Tutorial & Guide button in header to re-open (verify it resets to Step 1 of 3)
     const helpBtn = screen.getByRole("button", { name: /tutorial & guide/i })
     await user.click(helpBtn)
 
-    expect(await screen.findByRole("dialog", { name: /templagem onboarding guide/i })).toBeInTheDocument()
+    expect(
+      await screen.findByRole("dialog", { name: /templagem onboarding guide/i })
+    ).toBeInTheDocument()
     expect(screen.getByText("Step 1 of 3")).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Next step" }))
     expect(screen.getByText("Step 2 of 3")).toBeInTheDocument()

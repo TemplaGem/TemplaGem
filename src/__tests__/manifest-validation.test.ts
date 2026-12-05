@@ -24,13 +24,17 @@ describe("Manifest Validation & Fallback", () => {
       expect(isPlatformRulesManifest(defaultManifestJson)).toBe(true)
       const sanitized = validateAndSanitizeManifest(defaultManifestJson)
       expect(sanitized.version).toBe(defaultManifestJson.version)
-      expect(sanitized.platforms.length).toBe(defaultManifestJson.platforms.length)
+      expect(sanitized.platforms.length).toBe(
+        defaultManifestJson.platforms.length
+      )
     })
 
     it("parses and validates a valid JSON string", () => {
       const validJsonString = JSON.stringify(defaultManifestJson)
       const result = validateAndSanitizeManifest(validJsonString)
-      expect(result.platforms).toHaveLength(defaultManifestJson.platforms.length)
+      expect(result.platforms).toHaveLength(
+        defaultManifestJson.platforms.length
+      )
       expect(result.platforms[0].id).toBe("gemini")
     })
 
@@ -43,10 +47,18 @@ describe("Manifest Validation & Fallback", () => {
     })
 
     it("falls back to standard manifest if input is null, undefined, or primitive", () => {
-      expect(validateAndSanitizeManifest(null)).toEqual(DEFAULT_EMBEDDED_MANIFEST)
-      expect(validateAndSanitizeManifest(undefined)).toEqual(DEFAULT_EMBEDDED_MANIFEST)
-      expect(validateAndSanitizeManifest(12345)).toEqual(DEFAULT_EMBEDDED_MANIFEST)
-      expect(validateAndSanitizeManifest("just a string")).toEqual(DEFAULT_EMBEDDED_MANIFEST)
+      expect(validateAndSanitizeManifest(null)).toEqual(
+        DEFAULT_EMBEDDED_MANIFEST
+      )
+      expect(validateAndSanitizeManifest(undefined)).toEqual(
+        DEFAULT_EMBEDDED_MANIFEST
+      )
+      expect(validateAndSanitizeManifest(12345)).toEqual(
+        DEFAULT_EMBEDDED_MANIFEST
+      )
+      expect(validateAndSanitizeManifest("just a string")).toEqual(
+        DEFAULT_EMBEDDED_MANIFEST
+      )
       expect(validateAndSanitizeManifest([])).toEqual(DEFAULT_EMBEDDED_MANIFEST)
     })
 
@@ -55,13 +67,17 @@ describe("Manifest Validation & Fallback", () => {
         ...defaultManifestJson,
         version: "not-a-number"
       }
-      expect(validateAndSanitizeManifest(badVersion)).toEqual(DEFAULT_EMBEDDED_MANIFEST)
+      expect(validateAndSanitizeManifest(badVersion)).toEqual(
+        DEFAULT_EMBEDDED_MANIFEST
+      )
 
       const negativeVersion = {
         ...defaultManifestJson,
         version: -1
       }
-      expect(validateAndSanitizeManifest(negativeVersion)).toEqual(DEFAULT_EMBEDDED_MANIFEST)
+      expect(validateAndSanitizeManifest(negativeVersion)).toEqual(
+        DEFAULT_EMBEDDED_MANIFEST
+      )
     })
 
     it("falls back to standard manifest if platforms array is empty or missing", () => {
@@ -69,13 +85,17 @@ describe("Manifest Validation & Fallback", () => {
         version: 1,
         platforms: []
       }
-      expect(validateAndSanitizeManifest(emptyPlatforms)).toEqual(DEFAULT_EMBEDDED_MANIFEST)
+      expect(validateAndSanitizeManifest(emptyPlatforms)).toEqual(
+        DEFAULT_EMBEDDED_MANIFEST
+      )
 
       const nonArrayPlatforms = {
         version: 1,
         platforms: "should-be-array"
       }
-      expect(validateAndSanitizeManifest(nonArrayPlatforms)).toEqual(DEFAULT_EMBEDDED_MANIFEST)
+      expect(validateAndSanitizeManifest(nonArrayPlatforms)).toEqual(
+        DEFAULT_EMBEDDED_MANIFEST
+      )
     })
 
     it("falls back to standard manifest if a platform rule has invalid fields", () => {
@@ -91,7 +111,9 @@ describe("Manifest Validation & Fallback", () => {
           }
         ]
       }
-      expect(validateAndSanitizeManifest(missingSelectors)).toEqual(DEFAULT_EMBEDDED_MANIFEST)
+      expect(validateAndSanitizeManifest(missingSelectors)).toEqual(
+        DEFAULT_EMBEDDED_MANIFEST
+      )
 
       const emptyInputSelectors = {
         version: 1,
@@ -110,7 +132,9 @@ describe("Manifest Validation & Fallback", () => {
           }
         ]
       }
-      expect(validateAndSanitizeManifest(emptyInputSelectors)).toEqual(DEFAULT_EMBEDDED_MANIFEST)
+      expect(validateAndSanitizeManifest(emptyInputSelectors)).toEqual(
+        DEFAULT_EMBEDDED_MANIFEST
+      )
     })
   })
 
@@ -162,7 +186,10 @@ describe("Manifest Validation & Fallback", () => {
       })
 
       // Backend fails
-      vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Network error")))
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockRejectedValue(new Error("Network error"))
+      )
 
       const manifest = await ManifestService.getManifest(false)
       expect(manifest).toBeDefined()
@@ -206,4 +233,3 @@ describe("Manifest Validation & Fallback", () => {
     })
   })
 })
-

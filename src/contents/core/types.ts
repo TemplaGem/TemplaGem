@@ -16,7 +16,9 @@ export interface ChatInputAdapter {
   setText(text: string, input?: HTMLElement | null): void
   insertText(text: string, input?: HTMLElement | null): void
 
-  getSelectionOffsets(input?: HTMLElement | null): { start: number; end: number } | null
+  getSelectionOffsets(
+    input?: HTMLElement | null
+  ): { start: number; end: number } | null
   setCursorOffset(offset: number, input?: HTMLElement | null): void
 
   applyVariableHighlights(
@@ -25,4 +27,3 @@ export interface ChatInputAdapter {
   ): void
   clearVariableHighlights(input?: HTMLElement | null): void
 }
-

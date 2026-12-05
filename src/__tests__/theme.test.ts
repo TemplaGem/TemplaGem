@@ -151,4 +151,3 @@ describe("theme utility", () => {
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark")
   })
 })
-

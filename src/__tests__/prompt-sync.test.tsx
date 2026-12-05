@@ -207,7 +207,9 @@ describe("Offline-First Sync Engine - Background & Hooks", () => {
         )
       )
 
-      const { result } = renderHook(() => useCreatePromptMutation(), { wrapper })
+      const { result } = renderHook(() => useCreatePromptMutation(), {
+        wrapper
+      })
 
       await act(async () => {
         await result.current.mutateAsync({
@@ -351,7 +353,13 @@ describe("Offline-First Sync Engine - Background & Hooks", () => {
 
       // Test mutations with tempId and matches
       queryClient.setQueryData<IPrompt[]>(PROMPTS_QUERY_KEY, [
-        { _id: "existing-1", id: "existing-1", title: "Existing", body: "B", tags: [] }
+        {
+          _id: "existing-1",
+          id: "existing-1",
+          title: "Existing",
+          body: "B",
+          tags: []
+        }
       ])
 
       const { result: createHook } = renderHook(
@@ -404,13 +412,17 @@ describe("Offline-First Sync Engine - Background & Hooks", () => {
       act(() => {
         storageListener?.({
           templagem_sync_status: { newValue: "syncing" },
-          templagem_last_sync_timestamp: { newValue: "2026-10-26T12:00:00.000Z" }
+          templagem_last_sync_timestamp: {
+            newValue: "2026-10-26T12:00:00.000Z"
+          }
         })
       })
 
       await waitFor(() => {
         expect(syncHook.current.status).toBe("syncing")
-        expect(syncHook.current.lastSyncTimestamp).toBe("2026-10-26T12:00:00.000Z")
+        expect(syncHook.current.lastSyncTimestamp).toBe(
+          "2026-10-26T12:00:00.000Z"
+        )
       })
 
       act(() => {

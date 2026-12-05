@@ -190,10 +190,11 @@ describe("prompt-sort utility", () => {
 
     setStoredSortOption("title-asc")
     expect(localStorage.getItem(SORT_STORAGE_KEY)).toBe("title-asc")
-    expect(chromeSetSpy).toHaveBeenCalledWith({ [SORT_STORAGE_KEY]: "title-asc" })
+    expect(chromeSetSpy).toHaveBeenCalledWith({
+      [SORT_STORAGE_KEY]: "title-asc"
+    })
     expect(getStoredSortOption()).toBe("title-asc")
 
     vi.unstubAllGlobals()
   })
 })
-

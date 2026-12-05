@@ -5,7 +5,7 @@ import {
   type ThemeMode,
   type ThemePreference
 } from "../../utils/theme"
-import { detectGeminiPageTheme } from "../helpers/gemini-elements"
+import { detectChatPageTheme } from "../helpers/chat-elements"
 
 function resolveInitialTheme(
   initialTheme?: ThemeMode | ThemePreference
@@ -13,12 +13,10 @@ function resolveInitialTheme(
   if (initialTheme === "dark" || initialTheme === "light") {
     return initialTheme
   }
-  return detectGeminiPageTheme()
+  return detectChatPageTheme()
 }
 
-export function useThemeStorage(
-  initialTheme?: ThemeMode | ThemePreference
-) {
+export function useThemeStorage(initialTheme?: ThemeMode | ThemePreference) {
   const [theme, setTheme] = useState<ThemeMode>(() =>
     resolveInitialTheme(initialTheme)
   )
@@ -40,7 +38,7 @@ export function useThemeStorage(
     const applyResolvedPreference = (pref: ThemePreference) => {
       currentPref = pref
       if (pref === "system") {
-        setTheme(detectGeminiPageTheme())
+        setTheme(detectChatPageTheme())
       } else {
         setTheme(pref)
       }
@@ -67,7 +65,7 @@ export function useThemeStorage(
     let mediaQuery: MediaQueryList | null = null
     const handleMediaChange = () => {
       if (currentPref === "system") {
-        setTheme(detectGeminiPageTheme())
+        setTheme(detectChatPageTheme())
       }
     }
 
@@ -93,4 +91,3 @@ export function useThemeStorage(
 
   return [theme, setTheme] as const
 }
-

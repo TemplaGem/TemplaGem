@@ -8,4 +8,3 @@ export class GenericAdapter extends BaseAdapter {
     super(rule)
   }
 }
-

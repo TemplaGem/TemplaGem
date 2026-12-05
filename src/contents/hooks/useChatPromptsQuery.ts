@@ -8,16 +8,17 @@ import {
   GUEST_MODE_STORAGE_KEY,
   REFRESH_TOKEN_STORAGE_KEY
 } from "../../utils/auth"
-import { loadPromptsForContentScript } from "../helpers/gemini-api"
+import { loadPromptsForContentScript } from "../helpers/chat-api"
 
-export const GEMINI_PROMPTS_QUERY_KEY = ["gemini-prompts"] as const
+export const CHAT_PROMPTS_QUERY_KEY = ["chat-prompts"] as const
+export const GEMINI_PROMPTS_QUERY_KEY = CHAT_PROMPTS_QUERY_KEY
 
-export function useGeminiPromptsQuery(options?: { enabled?: boolean }) {
+export function useChatPromptsQuery(options?: { enabled?: boolean }) {
   const queryClient = useQueryClient()
   const enabled = options?.enabled ?? true
 
   const query = useQuery<GetPromptsResponse>({
-    queryKey: GEMINI_PROMPTS_QUERY_KEY,
+    queryKey: CHAT_PROMPTS_QUERY_KEY,
     queryFn: () => loadPromptsForContentScript(false),
     enabled,
     staleTime: 1000 * 60 * 5
@@ -34,7 +35,7 @@ export function useGeminiPromptsQuery(options?: { enabled?: boolean }) {
         GUEST_MODE_STORAGE_KEY in changes
       ) {
         void queryClient.invalidateQueries({
-          queryKey: GEMINI_PROMPTS_QUERY_KEY
+          queryKey: CHAT_PROMPTS_QUERY_KEY
         })
       }
     }
@@ -53,7 +54,7 @@ export function useGeminiPromptsQuery(options?: { enabled?: boolean }) {
   const refreshPrompts = useCallback(async () => {
     try {
       return await queryClient.fetchQuery<GetPromptsResponse>({
-        queryKey: GEMINI_PROMPTS_QUERY_KEY,
+        queryKey: CHAT_PROMPTS_QUERY_KEY,
         queryFn: () => loadPromptsForContentScript(true)
       })
     } catch {
@@ -82,3 +83,5 @@ export function useGeminiPromptsQuery(options?: { enabled?: boolean }) {
     isLoading: query.isLoading || (query.isFetching && !query.data)
   }
 }
+
+export const useGeminiPromptsQuery = useChatPromptsQuery

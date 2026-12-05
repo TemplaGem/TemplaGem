@@ -83,4 +83,3 @@ export class AdapterFactory {
     return new GeminiAdapter(activeRule)
   }
 }
-

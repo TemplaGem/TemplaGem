@@ -4,17 +4,19 @@ import PromptIcon from "../../components/PromptIcon/PromptIcon"
 import TemplateHighlight from "../../components/TemplateHighlight/TemplateHighlight"
 import type { IPrompt } from "../../types"
 import { resolvePromptIcon } from "../../utils/prompt-icons"
-import css from "../gemini-prompts.module.scss"
-import { EnterIcon } from "./GeminiIcons"
+import css from "../chat-prompts.module.scss"
+import { EnterIcon } from "./ChatIcons"
 
-export interface GeminiPromptItemProps {
+export interface ChatPromptItemProps {
   prompt: IPrompt
   isSelected: boolean
   onSelect: (prompt: IPrompt) => void
   onMouseEnter: () => void
 }
 
-export const GeminiPromptItem: React.FC<GeminiPromptItemProps> = ({
+export type GeminiPromptItemProps = ChatPromptItemProps
+
+export const ChatPromptItem: React.FC<ChatPromptItemProps> = ({
   prompt,
   isSelected,
   onSelect,
@@ -60,3 +62,5 @@ export const GeminiPromptItem: React.FC<GeminiPromptItemProps> = ({
     </div>
   </button>
 )
+
+export const GeminiPromptItem = ChatPromptItem

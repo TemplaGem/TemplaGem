@@ -1,4 +1,4 @@
-import { isTextareaOrInput } from "../../helpers/gemini-selection"
+import { isTextareaOrInput } from "../../helpers/chat-selection"
 
 export const TEMPLAGEM_ROOT_CONTAINER_ID = "templagem-gemini-root"
 
